@@ -26,14 +26,12 @@ export function useMessageTeam() {
     try {
       const data = await messageTeamService.getTeamMembers();
       if (data && Array.isArray(data)) {
-        // Only show direct attendee chats in admin dashboard
-        const attendeeChats = data.filter((m) => m.channelType !== "event-group");
-        setMembers(attendeeChats);
+        setMembers(data);
         setActiveMemberId((prev) => {
-          if (prev && attendeeChats.some((m) => String(m.id) === String(prev))) {
+          if (prev && data.some((m) => String(m.id) === String(prev))) {
             return prev;
           }
-          return attendeeChats[0]?.id ? String(attendeeChats[0].id) : "";
+          return data[0]?.id ? String(data[0].id) : "";
         });
       }
     } finally {
@@ -44,7 +42,6 @@ export function useMessageTeam() {
   // Handle incoming real-time WebSocket message
   const handleIncomingWsMessage = useCallback((payload: any) => {
     if (!payload || payload.type !== "new_message" || !payload.message) return;
-    if (payload.channel_type === "event-group") return;
 
     const incomingMsg: ChatMessage = payload.message;
     const targetId = String(payload.attendee_id || `conv-${payload.conversation_id}`);
@@ -79,7 +76,12 @@ export function useMessageTeam() {
 
         const nextMember: TeamMember = {
           ...target,
-          lastMessage: incomingMsg.isSender ? `Staff: ${previewText}` : previewText,
+          lastMessage:
+            target.channelType === "event-group"
+              ? `${incomingMsg.senderName || "Member"}: ${previewText}`
+              : incomingMsg.isSender
+              ? `Staff: ${previewText}`
+              : previewText,
           lastMessageTime: incomingMsg.timestamp,
           unreadCount: incomingMsg.isSender ? target.unreadCount : (target.unreadCount || 0) + 1,
           messages: [...cleanedMsgs, incomingMsg],
@@ -97,7 +99,7 @@ export function useMessageTeam() {
         avatar: payload.attendee_avatar || "/fallback_avatar.png",
         role: payload.attendee_role || "Attendee",
         online: true,
-        channelType: "direct-staff",
+        channelType: payload.channel_type || "direct-staff",
         eventName: payload.event_name || undefined,
         lastMessage: previewText,
         lastMessageTime: incomingMsg.timestamp,

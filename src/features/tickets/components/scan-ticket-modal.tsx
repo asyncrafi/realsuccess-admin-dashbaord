@@ -249,7 +249,7 @@ export function ScanTicketModal({ isOpen, onClose }: ScanTicketModalProps) {
                     "text-lg font-extrabold",
                     result.valid
                       ? "text-emerald-800"
-                      : result.scan_status === "PAYMENT_NOT_CONFIRMED"
+                      : result.scan_status === "ALREADY_USED"
                       ? "text-amber-800"
                       : "text-red-800"
                   )}
@@ -257,6 +257,11 @@ export function ScanTicketModal({ isOpen, onClose }: ScanTicketModalProps) {
                   {result.message}
                 </h4>
                 <p className="text-xs font-mono text-gray-600">{result.scan_status}</p>
+                {typeof (result as any).event_attended_count === "number" && (
+                  <p className="text-xs font-semibold text-gray-700">
+                    Total Event Attendance: {(result as any).event_attended_count}
+                  </p>
+                )}
               </div>
 
               {result.ticket && (

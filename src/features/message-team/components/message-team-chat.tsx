@@ -232,16 +232,23 @@ export function MessageTeamChat() {
 
                     {/* Member Info */}
                     <div className="flex-1 min-w-0 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-sm font-bold text-gray-900 truncate">
-                          {member.displayName}
-                        </h4>
-                        <span className="text-[10px] text-gray-400 font-medium">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <h4 className="text-sm font-bold text-gray-900 truncate">
+                            {member.displayName}
+                          </h4>
+                          {member.channelType === "event-group" && (
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-blue-100 text-blue-700 flex-shrink-0">
+                              Group
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">
                           {member.lastMessageTime}
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 truncate font-normal">
-                        {member.lastMessage}
+                        {member.lastMessage || member.role}
                       </p>
                     </div>
                   </button>
@@ -280,11 +287,20 @@ export function MessageTeamChat() {
                     />
                   </div>
                   <div className="space-y-0.5 text-left">
-                    <h3 className="text-base font-bold text-gray-900 leading-tight">
-                      {activeMember.displayName}
-                    </h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-bold text-gray-900 leading-tight">
+                        {activeMember.displayName}
+                      </h3>
+                      {activeMember.channelType === "event-group" && (
+                        <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-blue-100 text-blue-700">
+                          Event Group
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-gray-500 font-normal">
-                      {activeMember.eventName || activeMember.role}
+                      {activeMember.channelType === "event-group"
+                        ? activeMember.role
+                        : activeMember.eventName || activeMember.role}
                     </p>
                   </div>
                 </div>
