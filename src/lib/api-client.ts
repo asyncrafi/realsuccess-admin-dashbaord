@@ -46,5 +46,14 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     throw new Error(errorData.message || `API error: ${response.status}`);
   }
 
-  return response.json();
+  if (response.status === 204 || response.headers.get("content-length") === "0") {
+    return {} as T;
+  }
+
+  const text = await response.text();
+  if (!text) {
+    return {} as T;
+  }
+
+  return JSON.parse(text) as T;
 }
