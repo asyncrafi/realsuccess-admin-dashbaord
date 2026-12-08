@@ -14,6 +14,7 @@ import {
   QrCode,
   Trash2,
   AlertTriangle,
+  UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { MOCK_EVENTS } from "../mock-data/events.data";
@@ -21,6 +22,7 @@ import { EventItem } from "../types/events.types";
 import { CreateEventModal } from "./create-event-modal";
 import { EventDetailsModal } from "./event-details-modal";
 import { QrModal } from "./qr-modal";
+import { AssignMembersModal } from "./assign-members-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
@@ -42,6 +44,8 @@ export function EventTable() {
   const [selectedQrEvent, setSelectedQrEvent] = useState<EventItem | null>(null);
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [assignSourceEvent, setAssignSourceEvent] = useState<EventItem | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Date Range Filter States
@@ -277,6 +281,19 @@ export function EventTable() {
             </button>
           )}
 
+          {/* Assign Members Action Button */}
+          <button
+            type="button"
+            onClick={() => {
+              setAssignSourceEvent(null);
+              setAssignModalOpen(true);
+            }}
+            className="w-full sm:w-auto h-10 px-4 rounded-full border border-[oklch(0.48_0.1394_252.75)]/30 bg-blue-50/70 hover:bg-blue-100/80 text-[oklch(0.48_0.1394_252.75)] font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <UserPlus className="h-4 w-4" />
+            Assign Members
+          </button>
+
           {/* Create Event Action Button */}
           <Button
             type="button"
@@ -365,6 +382,17 @@ export function EventTable() {
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAssignSourceEvent(evt);
+                    setAssignModalOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  Assign
                 </button>
                 <button
                   type="button"
@@ -499,6 +527,19 @@ export function EventTable() {
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
 
+                        {/* Assign Members Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAssignSourceEvent(evt);
+                            setAssignModalOpen(true);
+                          }}
+                          className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-full transition-colors cursor-pointer inline-flex items-center justify-center"
+                          title="Assign Members to Another Event"
+                        >
+                          <UserPlus className="h-4 w-4" />
+                        </button>
+
                         {/* Delete Button */}
                         <button
                           type="button"
@@ -578,6 +619,17 @@ export function EventTable() {
       <Suspense fallback={null}>
         <CreateEventModal />
       </Suspense>
+
+      {/* Assign Members to Event Modal */}
+      <AssignMembersModal
+        isOpen={assignModalOpen}
+        initialSourceEvent={assignSourceEvent}
+        events={events}
+        onClose={() => {
+          setAssignModalOpen(false);
+          setAssignSourceEvent(null);
+        }}
+      />
 
       {/* Confirm Delete Event Modal */}
       {eventToDelete && (
