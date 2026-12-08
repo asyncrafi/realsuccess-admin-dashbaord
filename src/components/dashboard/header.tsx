@@ -1,45 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useEffect, useState, useCallback } from "react";
 import { Menu } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
 
 interface HeaderProps {
   onMenuClick?: () => void;
+}
+
+function normalizeAvatarUrl(url?: string | null): string {
+  if (!url) return "/fallback_avatar.png";
+  if (url.startsWith("http://api.ourrealsuccess.com")) {
+    return url.replace("http://", "https://");
+  }
+  if (url.startsWith("/media/")) {
+    return `https://api.ourrealsuccess.com${url}`;
+  }
+  return url;
 }
 
 export function Header({ onMenuClick }: HeaderProps) {
   const [adminName, setAdminName] = useState("Real Success Admin");
   const [avatar, setAvatar] = useState("/fallback_avatar.png");
 
-  useEffect(() => {
+  const loadProfile = useCallback(async () => {
     try {
       const stored = localStorage.getItem("user");
       if (stored) {
         const u = JSON.parse(stored);
         if (u.name) setAdminName(u.name);
+        if (u.profile_picture || u.avatar) {
+          setAvatar(normalizeAvatarUrl(u.profile_picture || u.avatar));
+        }
       }
     } catch {}
 
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("token") || localStorage.getItem("accessToken")
-        : null;
-
-    if (token) {
-      fetch("https://api.ourrealsuccess.com/api/auth/profile/", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data?.data?.name) setAdminName(data.data.name);
-          if (data?.data?.profile_picture) setAvatar(data.data.profile_picture);
-        })
-        .catch(() => {});
+    try {
+      const res: any = await apiClient("/auth/profile/");
+      const profile = res?.data;
+      if (profile) {
+        if (profile.name) setAdminName(profile.name);
+        if (profile.profile_picture) {
+          setAvatar(normalizeAvatarUrl(profile.profile_picture));
+        }
+      }
+    } catch {
+      // ignore if unauthenticated
     }
   }, []);
+
+  useEffect(() => {
+    loadProfile();
+
+    const handleProfileUpdated = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.name) setAdminName(detail.name);
+      if (detail?.avatar) setAvatar(normalizeAvatarUrl(detail.avatar));
+      loadProfile();
+    };
+
+    window.addEventListener("profileUpdated", handleProfileUpdated);
+    return () => {
+      window.removeEventListener("profileUpdated", handleProfileUpdated);
+    };
+  }, [loadProfile]);
 
   return (
     <header className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 bg-white border-b border-gray-100/80">
@@ -65,11 +89,11 @@ export function Header({ onMenuClick }: HeaderProps) {
       <div className="flex items-center gap-3 flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full overflow-hidden border border-gray-200 shadow-xs bg-gray-100">
-            <Image
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={avatar}
               alt={adminName}
-              fill
-              className="object-cover"
+              className="h-full w-full object-cover"
               onError={() => setAvatar("/fallback_avatar.png")}
             />
           </div>

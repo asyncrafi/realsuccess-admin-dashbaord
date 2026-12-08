@@ -66,10 +66,20 @@ export function useSettings() {
   const saveProfile = async () => {
     try {
       setSaving(true);
-      await settingsService.updateProfile({
+      const updated = await settingsService.updateProfile({
         userName,
         contactNumber,
       });
+      try {
+        const stored = JSON.parse(localStorage.getItem("user") || "{}");
+        localStorage.setItem(
+          "user",
+          JSON.stringify({ ...stored, name: updated.userName })
+        );
+      } catch {}
+      window.dispatchEvent(
+        new CustomEvent("profileUpdated", { detail: { name: updated.userName } })
+      );
       toast.success("Admin profile updated successfully!");
       return true;
     } catch (err: any) {
@@ -153,6 +163,16 @@ export function useSettings() {
       const newAvatarUrl = await settingsService.uploadAvatar(file);
       if (newAvatarUrl) {
         setAvatar(newAvatarUrl);
+        try {
+          const stored = JSON.parse(localStorage.getItem("user") || "{}");
+          localStorage.setItem(
+            "user",
+            JSON.stringify({ ...stored, profile_picture: newAvatarUrl })
+          );
+        } catch {}
+        window.dispatchEvent(
+          new CustomEvent("profileUpdated", { detail: { avatar: newAvatarUrl } })
+        );
       }
       toast.success("Profile photo updated successfully!");
       return newAvatarUrl;

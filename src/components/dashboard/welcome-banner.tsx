@@ -29,7 +29,7 @@ export function WelcomeBanner() {
         </div>
       </div>
 
-      {/* Right Date & Status Badge */}
+      {/* Right Date Badge */}
       <div className="z-10 bg-white/15 backdrop-blur-md border border-white/20 px-4 py-2 rounded-xl flex items-center gap-4 text-xs font-medium">
         <div className="flex flex-col items-end">
           <span className="text-[9px] font-bold tracking-wider text-white/70 uppercase">
@@ -37,13 +37,6 @@ export function WelcomeBanner() {
           </span>
           <span className="text-sm font-bold text-white leading-tight">
             {formattedDate}
-          </span>
-        </div>
-        <div className="h-6 w-px bg-white/20 hidden sm:block" />
-        <div className="hidden sm:flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-xs font-semibold text-emerald-200">
-            Synced
           </span>
         </div>
       </div>
