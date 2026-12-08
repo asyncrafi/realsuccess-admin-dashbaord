@@ -99,31 +99,16 @@ export function TicketTable() {
             />
           </div>
 
-          {/* Payment Status Filter */}
+          {/* Attendance Status Filter */}
           <div className="w-[calc(50%-5px)] sm:w-48">
-            <SelectDropdown
-              value={paymentFilter}
-              onChange={(val) => setPaymentFilter(val)}
-              className="h-10 bg-white border-gray-200"
-              options={[
-                { label: "Payment : All", value: "All" },
-                { label: "Pending Payment", value: "Pending Payment" },
-                { label: "Paid", value: "Paid" },
-                { label: "Payment Rejected", value: "Payment Rejected" },
-              ]}
-            />
-          </div>
-
-          {/* Ticket Usage Filter */}
-          <div className="w-[calc(50%-5px)] sm:w-40">
             <SelectDropdown
               value={usageFilter}
               onChange={(val) => setUsageFilter(val)}
               className="h-10 bg-white border-gray-200"
               options={[
-                { label: "Usage : All", value: "All" },
-                { label: "Unused", value: "Unused" },
-                { label: "Used", value: "Used" },
+                { label: "Attendance : All", value: "All" },
+                { label: "Attended", value: "Used" },
+                { label: "Not Attended", value: "Unused" },
                 { label: "Cancelled", value: "Cancelled" },
               ]}
             />
@@ -274,22 +259,16 @@ export function TicketTable() {
                   <span
                     className={cn(
                       "inline-block font-semibold text-[11px] px-2.5 py-1 rounded-full",
-                      tkt.paymentStatus === "Paid" && "text-emerald-700 bg-emerald-50",
-                      tkt.paymentStatus === "Pending Payment" && "text-amber-700 bg-amber-50",
-                      tkt.paymentStatus === "Payment Rejected" && "text-red-700 bg-red-50"
-                    )}
-                  >
-                    {tkt.paymentStatus}
-                  </span>
-                  <span
-                    className={cn(
-                      "inline-block font-semibold text-[11px] px-2.5 py-1 rounded-full",
-                      tkt.ticketStatus === "Used" && "text-emerald-700 bg-emerald-50",
-                      tkt.ticketStatus === "Unused" && "text-blue-700 bg-blue-50",
+                      (tkt.ticketStatus === "Used" || tkt.checkInStatus === "Checked In") && "text-emerald-700 bg-emerald-50",
+                      tkt.ticketStatus === "Unused" && tkt.checkInStatus !== "Checked In" && "text-blue-700 bg-blue-50",
                       tkt.ticketStatus === "Cancelled" && "text-red-700 bg-red-50"
                     )}
                   >
-                    {tkt.ticketStatus}
+                    {tkt.ticketStatus === "Used" || tkt.checkInStatus === "Checked In"
+                      ? "Attended"
+                      : tkt.ticketStatus === "Cancelled"
+                      ? "Cancelled"
+                      : "Not Attended"}
                   </span>
                 </div>
 
@@ -302,17 +281,6 @@ export function TicketTable() {
                     <Eye className="h-3.5 w-3.5" />
                     Details
                   </button>
-                  {tkt.paymentStatus !== "Paid" && (
-                    <button
-                      type="button"
-                      disabled={updatingId === tkt.id}
-                      onClick={() => updatePaymentStatus(tkt.id, "Paid")}
-                      className="px-3 py-1.5 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Mark Paid
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -330,8 +298,7 @@ export function TicketTable() {
                 <th className="py-3.5 px-6">Attendee</th>
                 <th className="py-3.5 px-6">Event</th>
                 <th className="py-3.5 px-6 text-center">Price</th>
-                <th className="py-3.5 px-6 text-center">Payment Status</th>
-                <th className="py-3.5 px-6 text-center">Ticket Status</th>
+                <th className="py-3.5 px-6 text-center">Attendance</th>
                 <th className="py-3.5 px-6 text-center">Issue Date</th>
                 <th className="py-3.5 px-6 text-center">Action</th>
               </tr>
@@ -339,7 +306,7 @@ export function TicketTable() {
             <tbody className="divide-y divide-gray-100 text-sm text-gray-700">
               {filteredTickets.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-gray-400 font-medium">
+                  <td colSpan={7} className="py-8 text-center text-gray-400 font-medium">
                     No tickets found matching your filter criteria.
                   </td>
                 </tr>
@@ -386,31 +353,21 @@ export function TicketTable() {
                       {tkt.price || "Free"}
                     </td>
 
-                    {/* Payment Status */}
+                    {/* Attendance Status */}
                     <td className="py-4 px-6 text-center whitespace-nowrap">
                       <span
                         className={cn(
                           "inline-block font-semibold text-xs px-3 py-1 rounded-full",
-                          tkt.paymentStatus === "Paid" && "text-emerald-700 bg-emerald-50",
-                          tkt.paymentStatus === "Pending Payment" && "text-amber-700 bg-amber-50",
-                          tkt.paymentStatus === "Payment Rejected" && "text-red-700 bg-red-50"
-                        )}
-                      >
-                        {tkt.paymentStatus}
-                      </span>
-                    </td>
-
-                    {/* Ticket Usage Status */}
-                    <td className="py-4 px-6 text-center whitespace-nowrap">
-                      <span
-                        className={cn(
-                          "inline-block font-semibold text-xs px-3 py-1 rounded-full",
-                          tkt.ticketStatus === "Used" && "text-emerald-700 bg-emerald-50",
-                          tkt.ticketStatus === "Unused" && "text-blue-700 bg-blue-50",
+                          (tkt.ticketStatus === "Used" || tkt.checkInStatus === "Checked In") && "text-emerald-700 bg-emerald-50",
+                          tkt.ticketStatus === "Unused" && tkt.checkInStatus !== "Checked In" && "text-blue-700 bg-blue-50",
                           tkt.ticketStatus === "Cancelled" && "text-red-700 bg-red-50"
                         )}
                       >
-                        {tkt.ticketStatus}
+                        {tkt.ticketStatus === "Used" || tkt.checkInStatus === "Checked In"
+                          ? "Attended"
+                          : tkt.ticketStatus === "Cancelled"
+                          ? "Cancelled"
+                          : "Not Attended"}
                       </span>
                     </td>
 
@@ -419,29 +376,17 @@ export function TicketTable() {
                       {tkt.issueDate}
                     </td>
 
-                    {/* Action View & Quick Mark Paid */}
+                    {/* Action View */}
                     <td className="py-4 px-6 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button
                           type="button"
                           onClick={() => setSelectedTicket(tkt)}
                           className="p-1.5 text-amber-500/90 hover:text-amber-600 hover:bg-amber-50 rounded-full transition-colors cursor-pointer inline-flex items-center justify-center"
-                          title="View Ticket Details & Payment Controls"
+                          title="View Ticket Details"
                         >
                           <Eye className="h-4 w-4" />
                         </button>
-
-                        {tkt.paymentStatus !== "Paid" && (
-                          <button
-                            type="button"
-                            disabled={updatingId === tkt.id}
-                            onClick={() => updatePaymentStatus(tkt.id, "Paid")}
-                            className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-full transition-colors cursor-pointer inline-flex items-center justify-center disabled:opacity-40"
-                            title="Verify & Mark Payment as Paid"
-                          >
-                            <CheckCircle2 className="h-4 w-4" />
-                          </button>
-                        )}
                       </div>
                     </td>
                   </tr>

@@ -75,14 +75,18 @@ export function TicketDetailsModal({
                 <span
                   className={cn(
                     "text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap",
-                    ticket.paymentStatus === "Paid"
+                    ticket.ticketStatus === "Used" || ticket.checkInStatus === "Checked In"
                       ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
-                      : ticket.paymentStatus === "Payment Rejected"
+                      : ticket.ticketStatus === "Cancelled"
                       ? "text-red-700 bg-red-50 border border-red-200"
-                      : "text-amber-700 bg-amber-50 border border-amber-200"
+                      : "text-blue-700 bg-blue-50 border border-blue-200"
                   )}
                 >
-                  {ticket.paymentStatus}
+                  {ticket.ticketStatus === "Used" || ticket.checkInStatus === "Checked In"
+                    ? "Attended"
+                    : ticket.ticketStatus === "Cancelled"
+                    ? "Cancelled"
+                    : "Not Attended"}
                 </span>
               </div>
 
@@ -101,34 +105,22 @@ export function TicketDetailsModal({
             </div>
 
             <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
-              <span className="text-[10px] font-bold text-gray-400 uppercase">Payment Status</span>
+              <span className="text-[10px] font-bold text-gray-400 uppercase">Attendance Status</span>
               <p
                 className={cn(
                   "font-extrabold text-sm",
-                  ticket.paymentStatus === "Paid"
-                    ? "text-emerald-600"
-                    : ticket.paymentStatus === "Payment Rejected"
-                    ? "text-red-600"
-                    : "text-amber-600"
-                )}
-              >
-                {ticket.paymentStatus}
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
-              <span className="text-[10px] font-bold text-gray-400 uppercase">Ticket Usage Status</span>
-              <p
-                className={cn(
-                  "font-extrabold text-sm",
-                  ticket.ticketStatus === "Used"
+                  ticket.ticketStatus === "Used" || ticket.checkInStatus === "Checked In"
                     ? "text-emerald-600"
                     : ticket.ticketStatus === "Cancelled"
                     ? "text-red-600"
                     : "text-blue-600"
                 )}
               >
-                {ticket.ticketStatus}
+                {ticket.ticketStatus === "Used" || ticket.checkInStatus === "Checked In"
+                  ? "Attended"
+                  : ticket.ticketStatus === "Cancelled"
+                  ? "Cancelled"
+                  : "Not Attended"}
               </p>
             </div>
 
@@ -137,7 +129,7 @@ export function TicketDetailsModal({
               <p className="font-extrabold text-gray-900 text-sm">{ticket.price || "Free"}</p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
+            <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1 sm:col-span-2">
               <span className="text-[10px] font-bold text-gray-400 uppercase">Issue Date</span>
               <p className="font-semibold text-gray-800">{ticket.issueDate}</p>
             </div>
@@ -173,43 +165,6 @@ export function TicketDetailsModal({
             </div>
           </div>
 
-          {/* Manual Payment Verification Controls */}
-          {onUpdatePaymentStatus && (
-            <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200 space-y-2.5">
-              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
-                Manual Payment Verification
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={updating || ticket.paymentStatus === "Paid"}
-                  onClick={() => onUpdatePaymentStatus(ticket.id, "Paid")}
-                  className="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Mark as Paid
-                </button>
-                <button
-                  type="button"
-                  disabled={updating || ticket.paymentStatus === "Pending Payment"}
-                  onClick={() => onUpdatePaymentStatus(ticket.id, "Pending Payment")}
-                  className="px-3.5 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
-                >
-                  <Clock className="h-3.5 w-3.5" />
-                  Set Pending
-                </button>
-                <button
-                  type="button"
-                  disabled={updating || ticket.paymentStatus === "Payment Rejected"}
-                  onClick={() => onUpdatePaymentStatus(ticket.id, "Payment Rejected")}
-                  className="px-3.5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
-                >
-                  <XCircle className="h-3.5 w-3.5" />
-                  Reject Payment
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Footer */}
