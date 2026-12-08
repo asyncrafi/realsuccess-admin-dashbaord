@@ -26,12 +26,13 @@ export function useMessageTeam() {
     try {
       const data = await messageTeamService.getTeamMembers();
       if (data && Array.isArray(data)) {
-        setMembers(data);
+        const groupChats = data.filter((m) => m.channelType === "event-group");
+        setMembers(groupChats);
         setActiveMemberId((prev) => {
-          if (prev && data.some((m) => String(m.id) === String(prev))) {
+          if (prev && groupChats.some((m) => String(m.id) === String(prev))) {
             return prev;
           }
-          return data[0]?.id ? String(data[0].id) : "";
+          return groupChats[0]?.id ? String(groupChats[0].id) : "";
         });
       }
     } finally {
@@ -42,6 +43,7 @@ export function useMessageTeam() {
   // Handle incoming real-time WebSocket message
   const handleIncomingWsMessage = useCallback((payload: any) => {
     if (!payload || payload.type !== "new_message" || !payload.message) return;
+    if (payload.channel_type !== "event-group") return;
 
     const incomingMsg: ChatMessage = payload.message;
     const targetId = String(payload.attendee_id || `conv-${payload.conversation_id}`);
