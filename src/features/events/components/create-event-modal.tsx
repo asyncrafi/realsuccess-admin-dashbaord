@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
 import {
   ArrowLeft,
   Upload,
@@ -17,6 +16,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
 import { apiClient } from "@/lib/api-client";
+
+function normalizeBannerUrl(url?: string | null): string | null {
+  if (!url) return null;
+  if (url.startsWith("http://api.ourrealsuccess.com")) {
+    return url.replace("http://", "https://");
+  }
+  if (url.startsWith("/media/")) {
+    return `https://api.ourrealsuccess.com${url}`;
+  }
+  return url;
+}
 
 function formatTime12h(time24: string, subtractMinutes = 0): string {
   const [hStr, mStr] = (time24 || "09:00").split(":");
@@ -71,6 +81,7 @@ export function CreateEventModal() {
   const [unlimitedAttendees, setUnlimitedAttendees] = useState(false);
   const [price, setPrice] = useState("0");
   const [isFree, setIsFree] = useState(true);
+  const [loadingEvent, setLoadingEvent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -115,15 +126,22 @@ export function CreateEventModal() {
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+      setLoadingEvent(true);
       apiClient(`/events/${eventId}/`)
         .then((res: any) => {
           const ev = res?.data || res;
           if (!ev) return;
           setEventName(ev.name || "");
           setDescription(ev.description || "");
+          setEventType(ev.event_type || "Workshop");
           setVenueName(ev.venue || "");
+          setAddress(ev.address || "");
+          setCity(ev.city || "");
           setAccessCode(ev.access_code || "");
+          setAutoActivate(ev.auto_activate ?? true);
+          setRegistrationStatus(ev.registration_status || "Open");
           setEventStatus(ev.status || "Active");
+          setUnlimitedAttendees(Boolean(ev.unlimited_attendees));
           setMaxAttendees(String(ev.total_tickets || 400));
           const evPrice = parseFloat(ev.price ?? "0") || 0;
           setPrice(String(evPrice));
@@ -133,9 +151,14 @@ export function CreateEventModal() {
           setStartTime(ev.start_time ? String(ev.start_time).slice(0, 5) : "09:00");
           setEndTime(ev.end_time ? String(ev.end_time).slice(0, 5) : "17:00");
           setCheckInEarlyMinutes(String(ev.check_in_early_minutes ?? 30));
-          setCoverImage(ev.banner_image || null);
+          setCoverImage(normalizeBannerUrl(ev.banner_image));
         })
-        .catch(() => {});
+        .catch(() => {
+          toast.error("Failed to load event details");
+        })
+        .finally(() => {
+          setLoadingEvent(false);
+        });
     } else if (!isEdit) {
       resetForm();
     }
@@ -207,8 +230,11 @@ export function CreateEventModal() {
         const fd = new FormData();
         fd.append("name", eventName.trim());
         fd.append("description", description.trim());
+        fd.append("event_type", eventType.trim() || "Workshop");
         fd.append("access_code", finalAccessCode);
         fd.append("venue", venueName.trim() || "RealSuccess Center");
+        fd.append("address", address.trim());
+        fd.append("city", city.trim());
         fd.append("start_date", sDate);
         fd.append("end_date", eDate);
         fd.append("start_time", `${startTime || "09:00"}:00`);
@@ -216,7 +242,10 @@ export function CreateEventModal() {
         fd.append("check_in_early_minutes", String(earlyMins));
         fd.append("days_duration", String(daysDuration));
         fd.append("total_tickets", String(parseInt(maxAttendees, 10) || 400));
+        fd.append("unlimited_attendees", String(unlimitedAttendees));
         fd.append("price", String(numericPrice));
+        fd.append("registration_status", registrationStatus || "Open");
+        fd.append("auto_activate", String(autoActivate));
         fd.append("status", eventStatus || "Active");
         fd.append("banner_image", coverImageFile);
         bodyData = fd;
@@ -224,8 +253,11 @@ export function CreateEventModal() {
         bodyData = {
           name: eventName.trim(),
           description: description.trim(),
+          event_type: eventType.trim() || "Workshop",
           access_code: finalAccessCode,
           venue: venueName.trim() || "RealSuccess Center",
+          address: address.trim(),
+          city: city.trim(),
           start_date: sDate,
           end_date: eDate,
           start_time: `${startTime || "09:00"}:00`,
@@ -233,13 +265,16 @@ export function CreateEventModal() {
           check_in_early_minutes: earlyMins,
           days_duration: daysDuration,
           total_tickets: parseInt(maxAttendees, 10) || 400,
+          unlimited_attendees: unlimitedAttendees,
           price: numericPrice,
+          registration_status: registrationStatus || "Open",
+          auto_activate: autoActivate,
           status: eventStatus || "Active",
         };
       }
 
       if (isEdit && eventId) {
-        await apiClient(`/events/${eventId}/`, { method: "PUT", data: bodyData });
+        await apiClient(`/events/${eventId}/`, { method: "PATCH", data: bodyData });
         toast.success("Event updated successfully!");
       } else {
         await apiClient("/events/", { method: "POST", data: bodyData });
@@ -331,11 +366,11 @@ export function CreateEventModal() {
                   className="hidden"
                 />
                 {coverImage ? (
-                  <Image
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
                     src={coverImage}
                     alt="Cover preview"
-                    fill
-                    className="object-cover"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-gray-400 group-hover:text-gray-600 transition-colors">
