@@ -12,7 +12,10 @@ import {
   Plus,
   X,
   QrCode,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
+import { toast } from "sonner";
 import { MOCK_EVENTS } from "../mock-data/events.data";
 import { EventItem } from "../types/events.types";
 import { CreateEventModal } from "./create-event-modal";
@@ -37,6 +40,8 @@ export function EventTable() {
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [selectedDetailsEvent, setSelectedDetailsEvent] = useState<EventItem | null>(null);
   const [selectedQrEvent, setSelectedQrEvent] = useState<EventItem | null>(null);
+  const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Date Range Filter States
@@ -334,7 +339,7 @@ export function EventTable() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setSelectedQrEvent(evt)}
@@ -360,6 +365,14 @@ export function EventTable() {
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEventToDelete(evt)}
+                  className="px-3 py-1.5 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
                 </button>
               </div>
             </div>
@@ -485,6 +498,16 @@ export function EventTable() {
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
+
+                        {/* Delete Button */}
+                        <button
+                          type="button"
+                          onClick={() => setEventToDelete(evt)}
+                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors cursor-pointer inline-flex items-center justify-center"
+                          title="Delete Event"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -555,6 +578,72 @@ export function EventTable() {
       <Suspense fallback={null}>
         <CreateEventModal />
       </Suspense>
+
+      {/* Confirm Delete Event Modal */}
+      {eventToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl border border-gray-100 shadow-2xl w-full max-w-md p-6 md:p-7 space-y-5 text-center relative">
+            <button
+              type="button"
+              onClick={() => !deleting && setEventToDelete(null)}
+              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="mx-auto w-14 h-14 rounded-full bg-red-50 border border-red-100 flex items-center justify-center text-red-600">
+              <AlertTriangle className="h-7 w-7" />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xl font-bold text-gray-900">
+                Are you sure you want to delete this?
+              </h3>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                You are about to delete{" "}
+                <span className="font-bold text-gray-900">&ldquo;{eventToDelete.name}&rdquo;</span>.
+                This will permanently remove the event along with its tickets, schedule sessions, and group chat.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setEventToDelete(null)}
+                className="w-full sm:flex-1 h-11 rounded-full border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 font-semibold text-sm transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  if (!eventToDelete) return;
+                  setDeleting(true);
+                  try {
+                    await apiClient(`/events/${eventToDelete.id}/`, {
+                      method: "DELETE",
+                    });
+                    setEvents((prev) => prev.filter((e) => e.id !== eventToDelete.id));
+                    toast.success("Event deleted successfully!");
+                    setEventToDelete(null);
+                    window.dispatchEvent(new CustomEvent("eventUpdated"));
+                  } catch (err: any) {
+                    toast.error(err?.message || "Failed to delete event");
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                className="w-full sm:flex-1 h-11 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Confirm Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
