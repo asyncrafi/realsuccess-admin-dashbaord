@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
 import {
   Search,
   Calendar,
@@ -16,6 +15,17 @@ import {
 import { useMessageTeam } from "../hooks/use-message-team";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+
+function normalizeChatAvatar(url?: string | null): string {
+  if (!url) return "/fallback_avatar.png";
+  if (url.startsWith("http://api.ourrealsuccess.com")) {
+    return url.replace("http://", "https://");
+  }
+  if (url.startsWith("/media/")) {
+    return `https://api.ourrealsuccess.com${url}`;
+  }
+  return url;
+}
 
 export function MessageTeamChat() {
   const {
@@ -221,12 +231,18 @@ export function MessageTeamChat() {
                     )}
                   >
                     {/* Avatar */}
-                    <div className="relative h-11 w-11 rounded-full overflow-hidden flex-shrink-0 border border-gray-200">
-                      <Image
-                        src={member.avatar || "/fallback_avatar.png"}
+                    <div className="relative h-11 w-11 rounded-full overflow-hidden flex-shrink-0 border border-gray-200 bg-gray-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={normalizeChatAvatar(member.avatar)}
                         alt={member.displayName || "Avatar"}
-                        fill
-                        className="object-cover"
+                        className="h-full w-full object-cover"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (!target.src.endsWith("/fallback_avatar.png")) {
+                            target.src = "/fallback_avatar.png";
+                          }
+                        }}
                       />
                     </div>
 
@@ -278,12 +294,18 @@ export function MessageTeamChat() {
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
-                  <div className="relative h-11 w-11 rounded-full overflow-hidden border border-gray-200 flex-shrink-0">
-                    <Image
-                      src={activeMember.avatar || "/fallback_avatar.png"}
+                  <div className="relative h-11 w-11 rounded-full overflow-hidden border border-gray-200 flex-shrink-0 bg-gray-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={normalizeChatAvatar(activeMember.avatar)}
                       alt={activeMember.displayName || "Avatar"}
-                      fill
-                      className="object-cover"
+                      className="h-full w-full object-cover"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.src.endsWith("/fallback_avatar.png")) {
+                          target.src = "/fallback_avatar.png";
+                        }
+                      }}
                     />
                   </div>
                   <div className="space-y-0.5 text-left">
