@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
 import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "../hooks/use-settings";
@@ -50,7 +49,10 @@ export function SettingsView() {
     if (file) {
       const url = URL.createObjectURL(file);
       setAvatarPreview(url);
-      await uploadAvatar(file);
+      const uploadedUrl = await uploadAvatar(file);
+      if (uploadedUrl) {
+        setAvatarPreview(null);
+      }
     }
   };
 
@@ -69,12 +71,17 @@ export function SettingsView() {
           <div className="relative h-20 w-20 md:h-24 md:w-24 flex-shrink-0">
             {/* Image Mask Circle */}
             <div className="relative h-full w-full rounded-full overflow-hidden border-2 border-white shadow-md ring-2 ring-gray-100 bg-gray-50">
-              <Image
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={displayAvatar}
                 alt={userName}
-                fill
-                className="object-cover"
-                onError={() => setAvatarPreview("/fallback_avatar.png")}
+                className="h-full w-full object-cover"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.src.endsWith("/fallback_avatar.png")) {
+                    target.src = "/fallback_avatar.png";
+                  }
+                }}
               />
             </div>
             {/* Camera Upload Button Overlay */}

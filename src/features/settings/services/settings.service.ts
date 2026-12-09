@@ -7,6 +7,17 @@ export interface LegalDocumentsResponse {
   updatedAt?: string;
 }
 
+function normalizeAvatarUrl(url?: string | null): string {
+  if (!url) return "/fallback_avatar.png";
+  if (url.startsWith("http://api.ourrealsuccess.com")) {
+    return url.replace("http://", "https://");
+  }
+  if (url.startsWith("/media/")) {
+    return `https://api.ourrealsuccess.com${url}`;
+  }
+  return url;
+}
+
 export const settingsService = {
   /**
    * Fetch current admin profile settings from Django backend
@@ -20,7 +31,7 @@ export const settingsService = {
         email: profile.email || "admin@ourrealsuccess.com",
         contactNumber: profile.phone || "",
         role: "Super Admin",
-        avatar: profile.profile_picture || "/fallback_avatar.png",
+        avatar: normalizeAvatarUrl(profile.profile_picture),
       };
     } catch {
       return {
@@ -68,7 +79,7 @@ export const settingsService = {
       data: formData,
     });
     const profile = res?.data || {};
-    return profile.profile_picture || "";
+    return profile.profile_picture ? normalizeAvatarUrl(profile.profile_picture) : "";
   },
 
   /**
