@@ -8,12 +8,10 @@ import {
   Calendar,
   Ticket,
   Users,
-  Key,
   CheckCircle,
   Tag,
   Info,
   Pencil,
-  Copy,
   Building,
   Download,
   DollarSign,
@@ -50,11 +48,6 @@ export function EventDetailsModal({ event, onClose }: EventDetailsModalProps) {
   }, [event, qrValue]);
 
   if (!event) return null;
-
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(event.accessCode || "RS-AUG-2026-001");
-    toast.success("Access code copied to clipboard!");
-  };
 
   const handleDownloadQr = () => {
     if (!qrDataUrl) return;
@@ -238,31 +231,6 @@ export function EventDetailsModal({ event, onClose }: EventDetailsModalProps) {
                 {event.priceDisplay || (event.isFree ? "Free" : `$${event.price}`)}
               </p>
             </div>
-          </div>
-
-          {/* Event Access Code */}
-          <div className="p-4 rounded-2xl border border-gray-200 bg-[#F6F7F9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-white border border-gray-200">
-                <Key className="h-4 w-4 text-gray-700" />
-              </div>
-              <div className="space-y-0.5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase">
-                  Mobile App Access Code
-                </span>
-                <p className="text-sm font-extrabold text-gray-900 font-mono">
-                  {event.accessCode || "RS-AUG-2026-001"}
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={handleCopyCode}
-              className="px-3 py-1.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
-            >
-              <Copy className="h-3.5 w-3.5 text-gray-500" />
-              Copy Code
-            </button>
           </div>
         </div>
 
