@@ -152,10 +152,7 @@ export function EventDetailsModal({ event, onClose }: EventDetailsModalProps) {
                 Event Registration QR Code
               </h4>
               <p className="text-xs text-gray-600">
-                Attendees scan this QR code using the mobile app to open this event, view its price, and register for a ticket.
-              </p>
-              <p className="text-[11px] font-mono text-gray-500 break-all">
-                Token: {qrValue}
+                Attendees scan this QR code using the mobile app to join this event.
               </p>
               <button
                 type="button"

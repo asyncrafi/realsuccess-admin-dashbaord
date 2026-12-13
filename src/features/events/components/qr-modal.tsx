@@ -74,15 +74,6 @@ export function QrModal({ event, onClose }: QrModalProps) {
           )}
         </div>
 
-        <div className="text-xs text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100 text-left space-y-1 font-medium">
-          <p className="font-semibold text-gray-900">Venue: {event.venue}</p>
-          <p>Date: {event.date}</p>
-          <p>Price: {event.priceDisplay || (event.isFree ? "Free" : `$${event.price}`)}</p>
-          <p className="font-mono text-[11px] text-gray-500 truncate">
-            Token: {qrValue}
-          </p>
-        </div>
-
         <Button
           onClick={handleDownload}
           disabled={!qrDataUrl}
