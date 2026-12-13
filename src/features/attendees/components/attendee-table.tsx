@@ -6,7 +6,6 @@ import {
   Search,
   Calendar,
   Eye,
-  Pencil,
   ChevronLeft,
   ChevronRight,
   X,
@@ -184,7 +183,6 @@ export function AttendeeTable() {
                 <th className="py-3.5 px-6">Event</th>
                 <th className="py-3.5 px-6 text-center">Ticket</th>
                 <th className="py-3.5 px-6 text-center">Registration</th>
-                <th className="py-3.5 px-6 text-center">Access Code</th>
                 <th className="py-3.5 px-6 text-center">Status</th>
                 <th className="py-3.5 px-6 text-center">Action</th>
               </tr>
@@ -192,7 +190,7 @@ export function AttendeeTable() {
             <tbody className="divide-y divide-gray-100 text-sm text-gray-700">
               {filteredAttendees.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-gray-400 font-medium">
+                  <td colSpan={6} className="py-8 text-center text-gray-400 font-medium">
                     No attendees found matching your filter criteria.
                   </td>
                 </tr>
@@ -255,11 +253,6 @@ export function AttendeeTable() {
                       </span>
                     </td>
 
-                    {/* Access Code */}
-                    <td className="py-4 px-6 text-center font-medium font-mono text-gray-800">
-                      {att.accessCode}
-                    </td>
-
                     {/* Attendance Status */}
                     <td className="py-4 px-6 text-center whitespace-nowrap">
                       <span
@@ -274,7 +267,7 @@ export function AttendeeTable() {
                       </span>
                     </td>
 
-                    {/* Action Eye Details & Edit Button */}
+                    {/* Action Eye Details Button */}
                     <td className="py-4 px-6 text-center">
                       <div className="flex items-center justify-center gap-1">
                         {/* View Details Button */}
@@ -285,20 +278,6 @@ export function AttendeeTable() {
                           title="View Attendee Details"
                         >
                           <Eye className="h-4 w-4" />
-                        </button>
-
-                        {/* Edit & Confirm Status Button */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            att.registrationStatus = att.registrationStatus === "Confirmed" ? "Pending" : "Confirmed";
-                            att.status = att.registrationStatus === "Confirmed" ? "Checked In" : "Not Checked In";
-                            setSelectedAttendee({ ...att });
-                          }}
-                          className="p-1.5 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-full transition-colors cursor-pointer inline-flex items-center justify-center"
-                          title="Edit Attendee & Confirm Status"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>

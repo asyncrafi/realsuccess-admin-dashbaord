@@ -70,27 +70,6 @@ export function EventDetailsModal({ event, onClose }: EventDetailsModalProps) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/70">
           <div className="flex items-center gap-3">
             <h3 className="text-lg font-bold text-gray-900">Event Full Details</h3>
-            <span
-              className={cn(
-                "inline-block font-semibold text-xs px-3 py-1 rounded-full",
-                event.status === "Active" && "text-emerald-600 bg-emerald-50 border border-emerald-200",
-                event.status === "Upcoming" && "text-sky-500 bg-sky-50 border border-sky-200",
-                event.status === "Completed" && "text-teal-600 bg-teal-50 border border-teal-200"
-              )}
-            >
-              {event.status}
-            </span>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 font-bold text-xs px-3 py-1 rounded-full",
-                event.isFree
-                  ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
-                  : "text-blue-700 bg-blue-50 border border-blue-200"
-              )}
-            >
-              <DollarSign className="h-3 w-3" />
-              {event.priceDisplay || (event.isFree ? "Free" : `$${event.price}`)}
-            </span>
           </div>
 
           <button
@@ -200,7 +179,7 @@ export function EventDetailsModal({ event, onClose }: EventDetailsModalProps) {
           </div>
 
           {/* Attendees & Ticket Capacity Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
               <div className="flex items-center gap-1.5 text-xs text-gray-500">
                 <Users className="h-4 w-4 text-[oklch(0.48_0.1394_252.75)]" />
@@ -217,16 +196,6 @@ export function EventDetailsModal({ event, onClose }: EventDetailsModalProps) {
                 <span>Total Tickets</span>
               </div>
               <p className="text-xl font-extrabold text-gray-900">{event.tickets}</p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs text-gray-500">
-                <CheckCircle className="h-4 w-4 text-emerald-600" />
-                <span>Ticket Price</span>
-              </div>
-              <p className="text-xl font-extrabold text-gray-900">
-                {event.priceDisplay || (event.isFree ? "Free" : `$${event.price}`)}
-              </p>
             </div>
           </div>
         </div>

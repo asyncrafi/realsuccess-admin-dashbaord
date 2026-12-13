@@ -181,21 +181,6 @@ export function EventTable() {
             />
           </div>
 
-          {/* Status Filter */}
-          <div className="w-44">
-            <SelectDropdown
-              value={statusFilter}
-              onChange={(val) => setStatusFilter(val)}
-              className="h-10 bg-white border-gray-200"
-              options={[
-                { label: "Status : All", value: "All" },
-                { label: "Active", value: "Active" },
-                { label: "Upcoming", value: "Upcoming" },
-                { label: "Completed", value: "Completed" },
-              ]}
-            />
-          </div>
-
           {/* Date Range Filter Button & Popover */}
           <div className="relative" ref={datePickerRef}>
             <button
@@ -327,27 +312,13 @@ export function EventTable() {
                     {evt.venue} · {evt.date}
                   </p>
                 </div>
-                <span
-                  className={cn(
-                    "inline-block font-semibold text-[11px] px-2.5 py-1 rounded-full flex-shrink-0",
-                    evt.status === "Active" && "text-emerald-600 bg-emerald-50",
-                    evt.status === "Upcoming" && "text-sky-500 bg-sky-50",
-                    evt.status === "Completed" && "text-emerald-500 bg-emerald-50/60"
-                  )}
-                >
-                  {evt.status}
-                </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-center bg-gray-50 rounded-xl p-2.5 border border-gray-100 text-xs">
-                <div>
-                  <span className="block text-[10px] text-gray-400 uppercase font-bold">Price</span>
-                  <span className="font-bold text-gray-900">{evt.priceDisplay}</span>
-                </div>
+              <div className="grid grid-cols-2 gap-2 text-center bg-gray-50 rounded-xl p-2.5 border border-gray-100 text-xs">
                 <div>
                   <span className="block text-[10px] text-gray-400 uppercase font-bold">Attendees</span>
                   <span className="font-bold text-gray-900">
-                    {evt.status === "Upcoming" || evt.attendees === null ? "-" : evt.attendees}
+                    {evt.attendees === null ? "-" : evt.attendees}
                   </span>
                 </div>
                 <div>
@@ -417,17 +388,15 @@ export function EventTable() {
                 <th className="py-3.5 px-6">Event</th>
                 <th className="py-3.5 px-6">Date</th>
                 <th className="py-3.5 px-6">Venue</th>
-                <th className="py-3.5 px-6 text-center">Price</th>
                 <th className="py-3.5 px-6 text-center">Attendees</th>
                 <th className="py-3.5 px-6 text-center">Tickets</th>
-                <th className="py-3.5 px-6 text-center">Status</th>
                 <th className="py-3.5 px-6 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-sm text-gray-700">
               {filteredEvents.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-gray-400 font-medium">
+                  <td colSpan={6} className="py-8 text-center text-gray-400 font-medium">
                     No events found matching your filter criteria.
                   </td>
                 </tr>
@@ -452,44 +421,14 @@ export function EventTable() {
                       {evt.venue}
                     </td>
 
-                    {/* Price */}
-                    <td className="py-4 px-6 text-center whitespace-nowrap">
-                      <span
-                        className={cn(
-                          "inline-block font-bold text-xs px-2.5 py-1 rounded-full",
-                          evt.isFree
-                            ? "text-emerald-700 bg-emerald-50"
-                            : "text-blue-700 bg-blue-50"
-                        )}
-                      >
-                        {evt.priceDisplay}
-                      </span>
-                    </td>
-
-                    {/* Attendees (Blank "-" if Upcoming or null) */}
+                    {/* Attendees */}
                     <td className="py-4 px-6 text-center font-medium">
-                      {evt.status === "Upcoming" || evt.attendees === null
-                        ? "-"
-                        : evt.attendees}
+                      {evt.attendees === null ? "-" : evt.attendees}
                     </td>
 
                     {/* Tickets */}
                     <td className="py-4 px-6 text-center font-medium">
                       {evt.tickets}
-                    </td>
-
-                    {/* Status Badge */}
-                    <td className="py-4 px-6 text-center whitespace-nowrap">
-                      <span
-                        className={cn(
-                          "inline-block font-semibold text-xs px-3 py-1 rounded-full",
-                          evt.status === "Active" && "text-emerald-600 bg-emerald-50",
-                          evt.status === "Upcoming" && "text-sky-500 bg-sky-50",
-                          evt.status === "Completed" && "text-emerald-500 bg-emerald-50/60"
-                        )}
-                      >
-                        {evt.status}
-                      </span>
                     </td>
 
                     {/* Action Column (QR, View Details & Edit) */}

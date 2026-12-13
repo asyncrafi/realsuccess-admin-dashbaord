@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { X, Mail, Phone, Calendar, Ticket, Key, CheckCircle, Clock, ShieldCheck } from "lucide-react";
+import { X, Mail, Phone, Calendar, Ticket, CheckCircle, Clock } from "lucide-react";
 import { AttendeeItem } from "../types/attendees.types";
 import { cn } from "@/lib/utils";
 
@@ -109,21 +109,6 @@ export function AttendeeDetailsModal({ attendee, onClose }: AttendeeDetailsModal
               <span className="text-[10px] font-bold text-gray-400 uppercase">Phone</span>
               <p className="font-semibold text-gray-800">{attendee.phone || "+880 1712-345678"}</p>
             </div>
-          </div>
-
-          {/* Access Code Box */}
-          <div className="p-4 rounded-2xl border border-gray-200 bg-[#F6F7F9] flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Key className="h-5 w-5 text-gray-500" />
-              <div>
-                <span className="text-[10px] font-bold text-gray-400 uppercase">Access Code</span>
-                <p className="text-sm font-extrabold text-gray-900 font-mono">{attendee.accessCode}</p>
-              </div>
-            </div>
-
-            <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full flex items-center gap-1 border border-emerald-200">
-              <ShieldCheck className="h-3.5 w-3.5" /> Valid Badge
-            </span>
           </div>
         </div>
 
