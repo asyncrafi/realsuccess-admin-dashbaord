@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
 import { messageTeamService } from "../services/message-team.service";
 import { ChatMessage, TeamMember } from "../types/message-team.types";
 
@@ -137,6 +138,8 @@ export function useMessageTeam() {
             const data = JSON.parse(event.data);
             if (data.type === "new_message") {
               handleIncomingWsMessage(data);
+            } else if (data.type === "error") {
+              toast.error(data.message || "Unable to send message. Please log in again.");
             }
           } catch (err) {
             console.error("Failed to parse WebSocket message:", err);
@@ -210,6 +213,15 @@ export function useMessageTeam() {
 
     if ((!textToSend && !attachmentUrl) || !activeMemberId) return;
 
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("token") || localStorage.getItem("accessToken")
+        : null;
+    if (!token) {
+      toast.error("Your admin session is missing or expired. Please log in again.");
+      return;
+    }
+
     setInputMessage("");
     setPendingAttachment(null);
 
@@ -253,6 +265,8 @@ export function useMessageTeam() {
       const sent = await messageTeamService.sendMessage(activeMemberId, textToSend, attachmentUrl);
       if (sent) {
         fetchMembers();
+      } else {
+        toast.error("Failed to send message. Please refresh or log in again.");
       }
     }
   };
