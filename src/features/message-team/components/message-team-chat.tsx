@@ -349,7 +349,7 @@ export function MessageTeamChat() {
                       <span className="text-[10px] font-bold text-gray-400">
                         {msg.senderName}
                       </span>
-                      {!String(msg.id).startsWith("temp-") && (
+                      {msg.isSender && !String(msg.id).startsWith("temp-") && (
                         <button
                           type="button"
                           onClick={() => handleDeleteMessage(msg.id)}
