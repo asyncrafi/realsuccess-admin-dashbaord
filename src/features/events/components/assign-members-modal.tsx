@@ -35,7 +35,6 @@ export function AssignMembersModal({
   const [candidates, setCandidates] = useState<MemberCandidate[]>([]);
   const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState("");
-  const [sendEmail, setSendEmail] = useState(true);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -61,18 +60,24 @@ export function AssignMembersModal({
 
     apiClient(endpoint)
       .then((res: any) => {
-        const items = res?.data || (Array.isArray(res) ? res : []);
+        const items =
+          res?.data?.results ||
+          res?.data ||
+          res?.results ||
+          (Array.isArray(res) ? res : []);
         if (Array.isArray(items)) {
           const map = new Map<string, MemberCandidate>();
           items.forEach((t: any) => {
-            const em = String(t.attendee_email || "").trim().toLowerCase();
+            const em = String(t.attendeeEmail || t.attendee_email || "")
+              .trim()
+              .toLowerCase();
             if (!em) return;
             if (!map.has(em)) {
               map.set(em, {
                 email: em,
-                name: t.attendee_name || em.split("@")[0],
+                name: t.attendeeName || t.attendee_name || em.split("@")[0],
                 eventId: String(t.event || ""),
-                eventName: t.event_name || "",
+                eventName: t.eventName || t.event_name || "",
               });
             }
           });
@@ -146,7 +151,7 @@ export function AssignMembersModal({
           target_event_id: Number(targetEventId),
           source_event_id: sourceEventId !== "all" ? Number(sourceEventId) : null,
           emails: Array.from(selectedEmails),
-          send_email: sendEmail,
+          send_email: false,
         },
       });
       toast.success(res?.message || "Members assigned to event & group chat!");
@@ -291,17 +296,6 @@ export function AssignMembersModal({
               )}
             </div>
           </div>
-
-          {/* Send confirmation email toggle */}
-          <label className="flex items-center gap-2 text-xs text-gray-700 font-medium cursor-pointer">
-            <input
-              type="checkbox"
-              checked={sendEmail}
-              onChange={(e) => setSendEmail(e.target.checked)}
-              className="h-4 w-4 accent-[oklch(0.48_0.1394_252.75)] cursor-pointer"
-            />
-            <span>Send confirmation email to newly assigned members</span>
-          </label>
 
           {/* Footer Actions */}
           <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
