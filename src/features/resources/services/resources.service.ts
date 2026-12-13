@@ -1,6 +1,28 @@
 import { apiClient } from "@/lib/api-client";
 import { MOCK_RESOURCES } from "../mock-data/resources.data";
-import { ResourceFilterOptions, ResourceItem } from "../types/resources.types";
+import { ResourceFileType, ResourceFilterOptions, ResourceItem } from "../types/resources.types";
+
+export interface CreateResourcePayload {
+  eventId?: string;
+  eventName?: string;
+  title: string;
+  description?: string;
+  file?: File | null;
+  type?: ResourceFileType;
+  category?: string;
+  status?: "Published" | "Draft";
+  fileSize?: string;
+  fileUrl?: string;
+}
+
+export function detectResourceType(fileName?: string | null): ResourceFileType {
+  if (!fileName) return "Document";
+  const lower = fileName.toLowerCase();
+  if (/\.(png|jpe?g|gif|webp|svg|heic)$/i.test(lower)) return "Image";
+  if (/\.(mp4|mov|avi|mkv|webm)$/i.test(lower)) return "Video";
+  if (/\.pdf$/i.test(lower)) return "PDF";
+  return "Document";
+}
 
 export const resourcesService = {
   /**
@@ -12,11 +34,26 @@ export const resourcesService = {
   }> {
     try {
       const res: any = await apiClient("/resources/");
-      const items = res?.data || (Array.isArray(res) ? res : []);
-      if (Array.isArray(items) && items.length > 0) {
+      const items = res?.data || (Array.isArray(res) ? res : null);
+      if (Array.isArray(items)) {
+        let results = items as ResourceItem[];
+        if (options?.searchTerm) {
+          const term = options.searchTerm.toLowerCase();
+          results = results.filter(
+            (r) =>
+              (r.title || "").toLowerCase().includes(term) ||
+              (r.eventName || "").toLowerCase().includes(term) ||
+              (r.type || "").toLowerCase().includes(term)
+          );
+        }
+        if (options?.status && options.status !== "All") {
+          results = results.filter(
+            (r) => (r.status || "").toLowerCase() === options.status?.toLowerCase()
+          );
+        }
         return {
-          data: items,
-          total: items.length,
+          data: results,
+          total: results.length,
         };
       }
     } catch (e) {
@@ -49,46 +86,54 @@ export const resourcesService = {
   },
 
   /**
-   * Create a new resource
+   * Create a new resource (multipart FormData upload)
    */
-  async createResource(data: Partial<ResourceItem>): Promise<ResourceItem> {
-    const newResource: ResourceItem = {
-      id: `res-${Date.now()}`,
-      title: data.title || "New Resource",
-      eventName: data.eventName || "Leadership Weekend",
-      type: data.type || "PDF",
-      category: data.category || "Workshop Materials",
-      date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-      status: data.status || "Published",
-      fileSize: data.fileSize || "2.5 MB",
-      fileUrl: data.fileUrl || "/downloads/sample.pdf",
-      description: data.description || "",
-    };
-
-    try {
-      const res: any = await apiClient("/resources/", {
-        method: "POST",
-        data: {
-          title: data.title,
-          description: data.description || "",
-          category: data.category || "Workshop Materials",
-          type: data.type || "PDF",
-          status: data.status || "Published",
-        },
-      });
-      if (res?.data) {
-        const item = res.data;
-        newResource.id = String(item.id);
-        if (item.date) newResource.date = item.date;
-      }
-    } catch (err) {
-      console.warn("Backend resource creation failed, saved to local state", err);
+  async createResource(data: CreateResourcePayload): Promise<ResourceItem> {
+    const detectedType = data.type || detectResourceType(data.file?.name);
+    const formData = new FormData();
+    if (data.eventId) formData.append("event", String(Number(data.eventId)));
+    formData.append("title", data.title);
+    formData.append("description", data.description || "");
+    formData.append("category", data.category || "General");
+    formData.append("type", detectedType);
+    formData.append("status", data.status || "Published");
+    if (data.file) {
+      formData.append("file", data.file);
     }
 
-    MOCK_RESOURCES.unshift(newResource);
+    const res: any = await apiClient("/resources/", {
+      method: "POST",
+      data: formData,
+    });
+
+    const item = res?.data || res;
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("resourcesUpdated"));
     }
-    return newResource;
+    return item;
+  },
+
+  /**
+   * Update an existing resource
+   */
+  async updateResource(id: string, data: CreateResourcePayload): Promise<ResourceItem> {
+    const formData = new FormData();
+    if (data.eventId) formData.append("event", String(Number(data.eventId)));
+    formData.append("title", data.title);
+    formData.append("description", data.description || "");
+    if (data.file) {
+      formData.append("type", detectResourceType(data.file.name));
+      formData.append("file", data.file);
+    }
+
+    const res: any = await apiClient(`/resources/${id}/`, {
+      method: "PATCH",
+      data: formData,
+    });
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("resourcesUpdated"));
+    }
+    return res?.data || res;
   },
 };
