@@ -114,6 +114,29 @@ export function useMessageTeam() {
     });
   }, []);
 
+  const handleIncomingWsDeleted = useCallback((payload: any) => {
+    if (!payload || payload.type !== "message_deleted" || !payload.message_id) return;
+    const deletedId = String(payload.message_id);
+    const targetId = String(payload.attendee_id || `conv-${payload.conversation_id}`);
+
+    setMembers((prevMembers) =>
+      prevMembers.map((m) => {
+        const matchesConv =
+          String(m.id) === targetId ||
+          (payload.conversation_id && String((m as any).conversationId) === String(payload.conversation_id));
+        if (!matchesConv) return m;
+
+        const nextMsgs = (m.messages || []).filter((msg) => String(msg.id) !== deletedId);
+        return {
+          ...m,
+          lastMessage: payload.last_message ?? m.lastMessage,
+          lastMessageTime: payload.last_message_time ?? m.lastMessageTime,
+          messages: nextMsgs,
+        };
+      })
+    );
+  }, []);
+
   useEffect(() => {
     fetchMembers();
 
@@ -138,6 +161,8 @@ export function useMessageTeam() {
             const data = JSON.parse(event.data);
             if (data.type === "new_message") {
               handleIncomingWsMessage(data);
+            } else if (data.type === "message_deleted") {
+              handleIncomingWsDeleted(data);
             } else if (data.type === "error") {
               toast.error(data.message || "Unable to send message. Please log in again.");
             }
@@ -174,7 +199,7 @@ export function useMessageTeam() {
         wsRef.current = null;
       }
     };
-  }, [fetchMembers, handleIncomingWsMessage]);
+  }, [fetchMembers, handleIncomingWsMessage, handleIncomingWsDeleted]);
 
   const activeMember = useMemo(() => {
     return members.find((m) => String(m.id) === String(activeMemberId)) || members[0] || null;
@@ -271,6 +296,43 @@ export function useMessageTeam() {
     }
   };
 
+  const handleDeleteMessage = async (messageId: string | number) => {
+    const strId = String(messageId);
+    if (!strId || strId.startsWith("temp-")) return;
+
+    // Optimistically remove from current conversation
+    setMembers((prevMembers) =>
+      prevMembers.map((m) => {
+        if (String(m.id) !== String(activeMemberId)) return m;
+        const nextMsgs = (m.messages || []).filter((msg) => String(msg.id) !== strId);
+        const lastMsg = nextMsgs[nextMsgs.length - 1];
+        return {
+          ...m,
+          lastMessage: lastMsg
+            ? `${lastMsg.senderName ? `${lastMsg.senderName}: ` : ""}${lastMsg.text || (lastMsg.attachment_url ? "📎 Attachment" : "")}`
+            : "",
+          lastMessageTime: lastMsg?.timestamp || "",
+          messages: nextMsgs,
+        };
+      })
+    );
+
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: "delete_message",
+          message_id: Number(messageId),
+        })
+      );
+    } else {
+      const ok = await messageTeamService.deleteMessage(messageId);
+      if (!ok) {
+        toast.error("Failed to delete message.");
+        fetchMembers();
+      }
+    }
+  };
+
   return {
     members: filteredMembers,
     activeMember,
@@ -285,6 +347,7 @@ export function useMessageTeam() {
     handleAttachmentUpload,
     clearPendingAttachment,
     handleSendMessage,
+    handleDeleteMessage,
     isLoading,
     isWsConnected,
   };

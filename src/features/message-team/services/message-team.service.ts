@@ -78,4 +78,19 @@ export const messageTeamService = {
       return null;
     }
   },
+
+  /**
+   * Delete (unsend) a chat message by ID
+   */
+  async deleteMessage(messageId: string | number): Promise<boolean> {
+    try {
+      await apiClient(`/chat/messages/${messageId}/`, {
+        method: "DELETE",
+      });
+      return true;
+    } catch (error) {
+      console.error("Failed to delete message via API:", error);
+      return false;
+    }
+  },
 };

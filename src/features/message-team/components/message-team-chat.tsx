@@ -11,6 +11,7 @@ import {
   FileText,
   Loader2,
   ArrowLeft,
+  Trash2,
 } from "lucide-react";
 import { useMessageTeam } from "../hooks/use-message-team";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ export function MessageTeamChat() {
     handleAttachmentUpload,
     clearPendingAttachment,
     handleSendMessage,
+    handleDeleteMessage,
   } = useMessageTeam();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -338,14 +340,26 @@ export function MessageTeamChat() {
                   <div
                     key={msg.id}
                     className={cn(
-                      "flex flex-col max-w-lg space-y-1",
+                      "group flex flex-col max-w-lg space-y-1",
                       msg.isSender ? "ml-auto items-end text-right" : "items-start text-left"
                     )}
                   >
-                    {/* Sender Tag */}
-                    <span className="text-[10px] font-bold text-gray-400 px-1">
-                      {msg.senderName}
-                    </span>
+                    {/* Sender Tag & Unsend Action */}
+                    <div className="flex items-center gap-1.5 px-1">
+                      <span className="text-[10px] font-bold text-gray-400">
+                        {msg.senderName}
+                      </span>
+                      {!String(msg.id).startsWith("temp-") && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMessage(msg.id)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-400 hover:text-red-500 cursor-pointer"
+                          title="Delete / Unsend message"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
 
                     {/* Message Bubble */}
                     <div
