@@ -42,6 +42,7 @@ export const authService = {
           role: res.data.user?.role || "admin",
         },
         token: res.data.access,
+        refreshToken: res.data.refresh || "",
       };
     }
     return res;

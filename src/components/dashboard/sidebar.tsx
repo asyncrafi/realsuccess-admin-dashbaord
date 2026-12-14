@@ -43,6 +43,7 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
       localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
       localStorage.removeItem("user");
     }
     onClose?.();

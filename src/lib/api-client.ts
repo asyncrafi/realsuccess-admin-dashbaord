@@ -1,16 +1,55 @@
 /**
  * Centralized API Client for enterprise backend requests.
- * Easily configured with BASE_URL, authentication headers, and interceptors.
+ * Supports automatic JWT refresh on 401 using refreshToken.
  */
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://api.ourrealsuccess.com/api").replace(/\/+$/, "");
 
 interface RequestOptions extends RequestInit {
   data?: unknown;
+  _retried?: boolean;
+}
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const refresh = localStorage.getItem("refreshToken");
+  if (!refresh) return null;
+
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/auth/token/refresh/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh }),
+        });
+        if (!res.ok) return null;
+        const json = await res.json().catch(() => ({}));
+        const newAccess = json?.access || json?.data?.access;
+        const newRefresh = json?.refresh || json?.data?.refresh;
+        if (newAccess) {
+          localStorage.setItem("token", newAccess);
+          localStorage.setItem("accessToken", newAccess);
+        }
+        if (newRefresh) {
+          localStorage.setItem("refreshToken", newRefresh);
+        }
+        return newAccess || null;
+      } catch {
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+
+  return refreshPromise;
 }
 
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { data, headers, ...customConfig } = options;
+  const { data, headers, _retried, ...customConfig } = options;
 
   const token =
     typeof window !== "undefined"
@@ -40,6 +79,18 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
 
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   const response = await fetch(`${BASE_URL}${cleanEndpoint}`, config);
+
+  if (
+    response.status === 401 &&
+    !_retried &&
+    !cleanEndpoint.startsWith("/auth/login") &&
+    !cleanEndpoint.startsWith("/auth/token/refresh")
+  ) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      return apiClient<T>(endpoint, { ...options, _retried: true });
+    }
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));

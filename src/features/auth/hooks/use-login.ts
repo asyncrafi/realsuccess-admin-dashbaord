@@ -14,6 +14,9 @@ export function useLogin() {
       const response = await authService.login(data);
       if (typeof window !== "undefined") {
         localStorage.setItem("token", response.token);
+        if (response.refreshToken) {
+          localStorage.setItem("refreshToken", response.refreshToken);
+        }
         localStorage.setItem("user", JSON.stringify(response.user));
       }
       toast.success("Login successful! Redirecting...");
