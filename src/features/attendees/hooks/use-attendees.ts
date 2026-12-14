@@ -9,6 +9,17 @@ function parseDate(dateStr: string): Date {
   return new Date(dateStr);
 }
 
+function normalizeAvatarUrl(url?: string | null): string {
+  if (!url) return "/fallback_avatar.png";
+  if (url.startsWith("http://api.ourrealsuccess.com")) {
+    return url.replace("http://", "https://");
+  }
+  if (url.startsWith("/media/")) {
+    return `https://api.ourrealsuccess.com${url}`;
+  }
+  return url;
+}
+
 export function useAttendees() {
   const [attendees, setAttendees] = useState<AttendeeItem[]>(MOCK_ATTENDEES);
   const [searchTerm, setSearchTerm] = useState("");
@@ -28,7 +39,7 @@ export function useAttendees() {
           name: a.name || a.attendee_name || "",
           email: a.email || a.attendee_email || "",
           phone: a.phone || a.attendee_phone || "",
-          avatar: a.avatar || "/fallback_avatar.png",
+          avatar: normalizeAvatarUrl(a.avatar),
           eventName: a.eventName || "RealSuccess Event",
           ticketType: a.ticketType || a.ticket_type || "General",
           registrationStatus: a.registrationStatus || a.registration_status || "Confirmed",
