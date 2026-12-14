@@ -141,6 +141,7 @@ export function useMessageTeam() {
     fetchMembers();
 
     let isUnmounted = false;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
 
     const connectWebSocket = () => {
       const wsUrl = messageTeamService.getWebSocketUrl();
@@ -153,6 +154,12 @@ export function useMessageTeam() {
         ws.onopen = () => {
           if (!isUnmounted) {
             setIsWsConnected(true);
+            if (pingTimer) clearInterval(pingTimer);
+            pingTimer = setInterval(() => {
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "ping" }));
+              }
+            }, 25000);
           }
         };
 
@@ -172,6 +179,10 @@ export function useMessageTeam() {
         };
 
         ws.onclose = () => {
+          if (pingTimer) {
+            clearInterval(pingTimer);
+            pingTimer = null;
+          }
           if (!isUnmounted) {
             setIsWsConnected(false);
             wsRef.current = null;
@@ -193,6 +204,7 @@ export function useMessageTeam() {
     return () => {
       isUnmounted = true;
       clearInterval(fallbackInterval);
+      if (pingTimer) clearInterval(pingTimer);
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       if (wsRef.current) {
         wsRef.current.close();
