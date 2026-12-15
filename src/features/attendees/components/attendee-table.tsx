@@ -203,13 +203,19 @@ export function AttendeeTable() {
                     {/* Attendee Info (Avatar + Name + Email) */}
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
-                        <div className="relative h-9 w-9 rounded-full overflow-hidden border border-gray-200 flex-shrink-0">
-                          <Image
-                            src={att.avatar}
-                            alt={att.name}
-                            fill
-                            className="object-cover"
-                          />
+                        <div className="relative h-9 w-9 rounded-full overflow-hidden border border-gray-200 flex-shrink-0 bg-blue-50 flex items-center justify-center">
+                          {att.avatar ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={att.avatar}
+                              alt={att.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-xs font-bold text-[oklch(0.48_0.1394_252.75)]">
+                              {(att.name || att.email || "U").charAt(0).toUpperCase()}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-col">
                           <span className="font-bold text-gray-900 text-sm leading-tight">

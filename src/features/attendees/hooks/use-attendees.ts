@@ -10,7 +10,7 @@ function parseDate(dateStr: string): Date {
 }
 
 function normalizeAvatarUrl(url?: string | null): string {
-  if (!url) return "/fallback_avatar.png";
+  if (!url || url === "/fallback_avatar.png") return "";
   if (url.startsWith("http://api.ourrealsuccess.com")) {
     return url.replace("http://", "https://");
   }

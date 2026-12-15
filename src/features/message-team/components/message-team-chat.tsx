@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 function normalizeChatAvatar(url?: string | null): string {
-  if (!url) return "/fallback_avatar.png";
+  if (!url || url === "/fallback_avatar.png") return "";
   if (url.startsWith("http://api.ourrealsuccess.com")) {
     return url.replace("http://", "https://");
   }
@@ -233,19 +233,19 @@ export function MessageTeamChat() {
                     )}
                   >
                     {/* Avatar */}
-                    <div className="relative h-11 w-11 rounded-full overflow-hidden flex-shrink-0 border border-gray-200 bg-gray-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={normalizeChatAvatar(member.avatar)}
-                        alt={member.displayName || "Avatar"}
-                        className="h-full w-full object-cover"
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          if (!target.src.endsWith("/fallback_avatar.png")) {
-                            target.src = "/fallback_avatar.png";
-                          }
-                        }}
-                      />
+                    <div className="relative h-11 w-11 rounded-full overflow-hidden flex-shrink-0 border border-gray-200 bg-blue-50 flex items-center justify-center">
+                      {normalizeChatAvatar(member.avatar) ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={normalizeChatAvatar(member.avatar)}
+                          alt={member.displayName || "Avatar"}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-sm font-bold text-[oklch(0.48_0.1394_252.75)]">
+                          {(member.displayName || member.name || "U").charAt(0).toUpperCase()}
+                        </span>
+                      )}
                     </div>
 
                     {/* Member Info */}
@@ -296,19 +296,19 @@ export function MessageTeamChat() {
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
-                  <div className="relative h-11 w-11 rounded-full overflow-hidden border border-gray-200 flex-shrink-0 bg-gray-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={normalizeChatAvatar(activeMember.avatar)}
-                      alt={activeMember.displayName || "Avatar"}
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.src.endsWith("/fallback_avatar.png")) {
-                          target.src = "/fallback_avatar.png";
-                        }
-                      }}
-                    />
+                  <div className="relative h-11 w-11 rounded-full overflow-hidden border border-gray-200 flex-shrink-0 bg-blue-50 flex items-center justify-center">
+                    {normalizeChatAvatar(activeMember.avatar) ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={normalizeChatAvatar(activeMember.avatar)}
+                        alt={activeMember.displayName || "Avatar"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-sm font-bold text-[oklch(0.48_0.1394_252.75)]">
+                        {(activeMember.displayName || activeMember.name || "U").charAt(0).toUpperCase()}
+                      </span>
+                    )}
                   </div>
                   <div className="space-y-0.5 text-left">
                     <div className="flex items-center gap-2">
