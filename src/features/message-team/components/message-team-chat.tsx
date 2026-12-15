@@ -12,6 +12,8 @@ import {
   Loader2,
   ArrowLeft,
   Trash2,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { useMessageTeam } from "../hooks/use-message-team";
 import { Input } from "@/components/ui/input";
@@ -44,6 +46,7 @@ export function MessageTeamChat() {
     clearPendingAttachment,
     handleSendMessage,
     handleDeleteMessage,
+    totalUnreadCount,
   } = useMessageTeam();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -53,6 +56,7 @@ export function MessageTeamChat() {
   const [endDate, setEndDate] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [mobileShowChat, setMobileShowChat] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const datePickerRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -194,7 +198,8 @@ export function MessageTeamChat() {
         <div
           className={cn(
             "lg:col-span-4 border-r border-gray-100 p-4 md:p-5 space-y-4 flex-col bg-gray-50/30",
-            mobileShowChat ? "hidden lg:flex" : "flex"
+            mobileShowChat ? "hidden" : "flex",
+            isSidebarOpen ? "lg:flex" : "lg:hidden"
           )}
         >
           {/* Search Box */}
@@ -265,9 +270,16 @@ export function MessageTeamChat() {
                           {member.lastMessageTime}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500 truncate font-normal">
-                        {member.lastMessage || member.role}
-                      </p>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <p className="text-xs text-gray-500 truncate font-normal">
+                          {member.lastMessage || member.role}
+                        </p>
+                        {(member.unreadCount || 0) > 0 && (
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[oklch(0.48_0.1394_252.75)] text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                            {member.unreadCount}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </button>
                 );
@@ -276,10 +288,11 @@ export function MessageTeamChat() {
           </div>
         </div>
 
-        {/* Right Column: Active Chat Box (8 cols) */}
+        {/* Right Column: Active Chat Box (8 cols or full 12 cols when sidebar collapsed) */}
         <div
           className={cn(
-            "lg:col-span-8 flex-col justify-between p-4 md:p-6 bg-white min-h-[520px] lg:min-h-[600px]",
+            "flex-col justify-between p-4 md:p-6 bg-white min-h-[520px] lg:min-h-[600px]",
+            isSidebarOpen ? "lg:col-span-8" : "lg:col-span-12",
             mobileShowChat ? "flex" : "hidden lg:flex"
           )}
         >
@@ -295,6 +308,26 @@ export function MessageTeamChat() {
                     aria-label="Back to conversations"
                   >
                     <ArrowLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsSidebarOpen((prev) => !prev)}
+                    className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-full border border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer relative"
+                    title={isSidebarOpen ? "Close conversations sidebar" : "Open conversations sidebar"}
+                  >
+                    {isSidebarOpen ? (
+                      <PanelLeftClose className="h-4 w-4" />
+                    ) : (
+                      <>
+                        <PanelLeftOpen className="h-4 w-4" />
+                        <span className="text-xs font-semibold">Chats</span>
+                        {totalUnreadCount > 0 && (
+                          <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[oklch(0.48_0.1394_252.75)] text-white text-[10px] font-bold flex items-center justify-center">
+                            {totalUnreadCount}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </button>
                   <div className="relative h-11 w-11 rounded-full overflow-hidden border border-gray-200 flex-shrink-0 bg-blue-50 flex items-center justify-center">
                     {normalizeChatAvatar(activeMember.avatar) ? (
@@ -336,7 +369,13 @@ export function MessageTeamChat() {
                 className="flex-1 overflow-y-auto py-4 max-h-[460px] px-2"
               >
                 <div className="flex flex-col justify-end min-h-full space-y-4">
-                  {activeMember.messages.map((msg) => (
+                  {(headerSearch.trim()
+                    ? activeMember.messages.filter((m) =>
+                        (m.text || "").toLowerCase().includes(headerSearch.trim().toLowerCase()) ||
+                        (m.senderName || "").toLowerCase().includes(headerSearch.trim().toLowerCase())
+                      )
+                    : activeMember.messages
+                  ).map((msg) => (
                   <div
                     key={msg.id}
                     className={cn(

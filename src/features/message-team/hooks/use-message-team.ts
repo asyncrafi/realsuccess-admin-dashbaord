@@ -22,6 +22,11 @@ export function useMessageTeam() {
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeMemberIdRef = useRef<string>("");
+
+  useEffect(() => {
+    activeMemberIdRef.current = activeMemberId;
+  }, [activeMemberId]);
 
   const fetchMembers = useCallback(async () => {
     try {
@@ -77,11 +82,19 @@ export function useMessageTeam() {
             )
         );
 
+        const isCurrentlyOpen = String(target.id) === String(activeMemberIdRef.current);
+        const nextUnread =
+          incomingMsg.isSender || isCurrentlyOpen ? 0 : (target.unreadCount || 0) + 1;
+
+        if (!incomingMsg.isSender && isCurrentlyOpen && payload.conversation_id) {
+          messageTeamService.markAsRead(String(payload.conversation_id));
+        }
+
         const nextMember: TeamMember = {
           ...target,
           lastMessage: incomingMsg.isSender ? `Staff: ${previewText}` : previewText,
           lastMessageTime: incomingMsg.timestamp,
-          unreadCount: incomingMsg.isSender ? target.unreadCount : (target.unreadCount || 0) + 1,
+          unreadCount: nextUnread,
           messages: [...cleanedMsgs, incomingMsg],
         };
 
@@ -340,11 +353,31 @@ export function useMessageTeam() {
     }
   };
 
+  const selectMember = useCallback((memberId: string) => {
+    setActiveMemberId(memberId);
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (String(m.id) !== String(memberId)) return m;
+        if ((m.unreadCount || 0) > 0) {
+          const convId = (m as any).conversationId || String(m.id);
+          messageTeamService.markAsRead(convId);
+        }
+        return { ...m, unreadCount: 0 };
+      })
+    );
+  }, []);
+
+  const totalUnreadCount = useMemo(
+    () => members.reduce((sum, m) => sum + (m.unreadCount || 0), 0),
+    [members]
+  );
+
   return {
     members: filteredMembers,
     activeMember,
     activeMemberId,
-    setActiveMemberId,
+    setActiveMemberId: selectMember,
+    totalUnreadCount,
     contactSearch,
     setContactSearch,
     inputMessage,

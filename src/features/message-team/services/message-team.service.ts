@@ -93,4 +93,18 @@ export const messageTeamService = {
       return false;
     }
   },
+
+  /**
+   * Mark all messages in a conversation as read
+   */
+  async markAsRead(conversationId: string): Promise<void> {
+    try {
+      const cleanId = conversationId.replace(/^conv-/, "");
+      await apiClient(`/chat/conversations/${cleanId}/read/`, {
+        method: "POST",
+      });
+    } catch {
+      // Non-critical
+    }
+  },
 };
