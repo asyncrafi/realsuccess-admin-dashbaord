@@ -27,13 +27,13 @@ export function useMessageTeam() {
     try {
       const data = await messageTeamService.getTeamMembers();
       if (data && Array.isArray(data)) {
-        const groupChats = data.filter((m) => m.channelType === "event-group");
-        setMembers(groupChats);
+        const directChats = data.filter((m) => m.channelType !== "event-group");
+        setMembers(directChats);
         setActiveMemberId((prev) => {
-          if (prev && groupChats.some((m) => String(m.id) === String(prev))) {
+          if (prev && directChats.some((m) => String(m.id) === String(prev))) {
             return prev;
           }
-          return groupChats[0]?.id ? String(groupChats[0].id) : "";
+          return directChats[0]?.id ? String(directChats[0].id) : "";
         });
       }
     } finally {
@@ -44,7 +44,7 @@ export function useMessageTeam() {
   // Handle incoming real-time WebSocket message
   const handleIncomingWsMessage = useCallback((payload: any) => {
     if (!payload || payload.type !== "new_message" || !payload.message) return;
-    if (payload.channel_type !== "event-group") return;
+    if (payload.channel_type === "event-group") return;
 
     const incomingMsg: ChatMessage = payload.message;
     const targetId = String(payload.attendee_id || `conv-${payload.conversation_id}`);
@@ -79,19 +79,14 @@ export function useMessageTeam() {
 
         const nextMember: TeamMember = {
           ...target,
-          lastMessage:
-            target.channelType === "event-group"
-              ? `${incomingMsg.senderName || "Member"}: ${previewText}`
-              : incomingMsg.isSender
-              ? `Staff: ${previewText}`
-              : previewText,
+          lastMessage: incomingMsg.isSender ? `Staff: ${previewText}` : previewText,
           lastMessageTime: incomingMsg.timestamp,
           unreadCount: incomingMsg.isSender ? target.unreadCount : (target.unreadCount || 0) + 1,
           messages: [...cleanedMsgs, incomingMsg],
         };
 
-        updated[existingIndex] = nextMember;
-        return updated;
+        updated.splice(existingIndex, 1);
+        return [nextMember, ...updated];
       }
 
       const newMember: TeamMember = {
