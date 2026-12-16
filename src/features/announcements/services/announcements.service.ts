@@ -60,13 +60,15 @@ export const announcementsService = {
   },
 
   /**
-   * Create a new announcement
+   * Create a new announcement (supports multipart FormData for Image/PDF/Video attachment)
    */
-  async createAnnouncement(data: Partial<AnnouncementItem>): Promise<AnnouncementItem> {
+  async createAnnouncement(
+    data: Partial<AnnouncementItem> & { eventId?: string; file?: File | null }
+  ): Promise<AnnouncementItem> {
     const newAnnouncement: AnnouncementItem = {
       id: `anc-${Date.now()}`,
       title: data.title || "New Announcement",
-      eventName: data.eventName || "Leadership Weekend",
+      eventName: data.eventName || "All Events",
       publishedBy: data.publishedBy || "Admin",
       date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
       priority: data.priority || "Normal",
@@ -78,18 +80,21 @@ export const announcementsService = {
     };
 
     try {
+      const formData = new FormData();
+      if (data.eventId) formData.append("event", String(Number(data.eventId)));
+      formData.append("title", data.title || "");
+      formData.append("content", data.content || "");
+      formData.append("category", data.category || "General");
+      formData.append("priority", data.priority || "Normal");
+      formData.append("status", data.status || "Published");
+      formData.append("published_by", data.publishedBy || "Admin");
+      if (data.file) {
+        formData.append("file", data.file);
+      }
+
       const res: any = await apiClient("/announcements/", {
         method: "POST",
-        data: {
-          title: data.title,
-          content: data.content || "",
-          category: data.category || "General",
-          priority: data.priority || "Normal",
-          status: data.status || "Published",
-          takeaway_time: data.takeawayTime || "",
-          takeaway_venue: data.takeawayVenue || "",
-          published_by: data.publishedBy || "Admin",
-        },
+        data: formData,
       });
       if (res?.data) {
         const item = res.data;
