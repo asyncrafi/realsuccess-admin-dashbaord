@@ -14,6 +14,10 @@ import {
   Trash2,
   PanelLeftClose,
   PanelLeftOpen,
+  Phone,
+  PhoneOff,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import { useMessageTeam } from "../hooks/use-message-team";
 import { Input } from "@/components/ui/input";
@@ -47,6 +51,17 @@ export function MessageTeamChat() {
     handleSendMessage,
     handleDeleteMessage,
     totalUnreadCount,
+    callState,
+    incomingCall,
+    callPeerName,
+    callDurationSec,
+    isMuted,
+    remoteAudioRef,
+    startCall,
+    answerCall,
+    rejectCall,
+    endCall,
+    toggleMute,
   } = useMessageTeam();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -361,7 +376,94 @@ export function MessageTeamChat() {
                     </p>
                   </div>
                 </div>
+
+                {/* 1-on-1 P2P Audio Call Action */}
+                <div className="flex items-center gap-2">
+                  {callState === "idle" ? (
+                    <button
+                      type="button"
+                      onClick={startCall}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 text-xs font-semibold transition-colors cursor-pointer"
+                      title="Call attendee"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>Call</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={endCall}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-500 text-white hover:bg-red-600 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <PhoneOff className="h-3.5 w-3.5" />
+                      <span>End Call</span>
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {/* Hidden Audio Element for WebRTC Remote Stream */}
+              <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
+
+              {/* Incoming / Active P2P Call Bar */}
+              {callState !== "idle" && (
+                <div className="mt-3 px-4 py-3 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+                    <div className="text-left">
+                      <p className="text-xs font-bold text-gray-900">
+                        {callState === "ringing"
+                          ? `Incoming call from ${incomingCall?.fromName || callPeerName}`
+                          : callState === "calling"
+                          ? `Calling ${callPeerName}...`
+                          : `On call with ${callPeerName} (${String(Math.floor(callDurationSec / 60)).padStart(2, "0")}:${String(callDurationSec % 60).padStart(2, "0")})`}
+                      </p>
+                      <p className="text-[11px] text-gray-500">1-on-1 P2P Audio Call</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {callState === "ringing" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={answerCall}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-green-600 text-white hover:bg-green-700 text-xs font-semibold cursor-pointer"
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>Answer</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={rejectCall}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 text-xs font-semibold cursor-pointer"
+                        >
+                          <PhoneOff className="h-3.5 w-3.5" />
+                          <span>Decline</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={toggleMute}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 text-xs font-semibold cursor-pointer"
+                        >
+                          {isMuted ? <MicOff className="h-3.5 w-3.5 text-red-500" /> : <Mic className="h-3.5 w-3.5" />}
+                          <span>{isMuted ? "Unmute" : "Mute"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={endCall}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 text-xs font-semibold cursor-pointer"
+                        >
+                          <PhoneOff className="h-3.5 w-3.5" />
+                          <span>Hang Up</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Chat Messages Stream Area */}
               <div

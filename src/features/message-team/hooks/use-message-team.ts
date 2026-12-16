@@ -10,6 +10,16 @@ export interface PendingAttachment {
   filename: string;
 }
 
+export type CallState = "idle" | "calling" | "ringing" | "connected";
+
+export interface IncomingCallInfo {
+  fromUserId: number | string;
+  fromName: string;
+  callType: "audio" | "video";
+  sdp: RTCSessionDescriptionInit;
+  conversationId?: string;
+}
+
 export function useMessageTeam() {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [activeMemberId, setActiveMemberId] = useState<string>("");
@@ -20,6 +30,19 @@ export function useMessageTeam() {
   const [isLoading, setIsLoading] = useState(true);
   const [isWsConnected, setIsWsConnected] = useState(false);
 
+  // WebRTC P2P Call States
+  const [callState, setCallState] = useState<CallState>("idle");
+  const [incomingCall, setIncomingCall] = useState<IncomingCallInfo | null>(null);
+  const [callPeerName, setCallPeerName] = useState<string>("");
+  const [isMuted, setIsMuted] = useState(false);
+  const [callDurationSec, setCallDurationSec] = useState(0);
+
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const callTargetUserIdRef = useRef<number | string | null>(null);
+  const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeMemberIdRef = useRef<string>("");
@@ -27,6 +50,71 @@ export function useMessageTeam() {
   useEffect(() => {
     activeMemberIdRef.current = activeMemberId;
   }, [activeMemberId]);
+
+  useEffect(() => {
+    if (callState !== "connected") {
+      setCallDurationSec(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setCallDurationSec((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [callState]);
+
+  const cleanupCall = useCallback(() => {
+    if (pcRef.current) {
+      pcRef.current.close();
+      pcRef.current = null;
+    }
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((t) => t.stop());
+      localStreamRef.current = null;
+    }
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.srcObject = null;
+    }
+    pendingIceCandidatesRef.current = [];
+    callTargetUserIdRef.current = null;
+    setCallState("idle");
+    setIncomingCall(null);
+    setCallPeerName("");
+    setIsMuted(false);
+  }, []);
+
+  const createPeerConnection = useCallback((targetUserId: number | string) => {
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    });
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate && wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(
+          JSON.stringify({
+            type: "call_ice_candidate",
+            target_user_id: targetUserId,
+            candidate: event.candidate.toJSON(),
+          })
+        );
+      }
+    };
+
+    pc.ontrack = (event) => {
+      if (remoteAudioRef.current && event.streams[0]) {
+        remoteAudioRef.current.srcObject = event.streams[0];
+        remoteAudioRef.current.play().catch(() => {});
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "disconnected" || pc.connectionState === "failed" || pc.connectionState === "closed") {
+        cleanupCall();
+      }
+    };
+
+    pcRef.current = pc;
+    return pc;
+  }, [cleanupCall]);
 
   const fetchMembers = useCallback(async () => {
     try {
@@ -178,6 +266,42 @@ export function useMessageTeam() {
               handleIncomingWsMessage(data);
             } else if (data.type === "message_deleted") {
               handleIncomingWsDeleted(data);
+            } else if (data.type === "call_offer") {
+              if (data.sdp && data.from_user_id) {
+                setIncomingCall({
+                  fromUserId: data.from_user_id,
+                  fromName: data.from_name || "Attendee",
+                  callType: data.call_type || "audio",
+                  sdp: data.sdp,
+                  conversationId: data.conversation_id,
+                });
+                setCallState("ringing");
+                setCallPeerName(data.from_name || "Attendee");
+              }
+            } else if (data.type === "call_answer") {
+              if (pcRef.current && data.sdp) {
+                pcRef.current
+                  .setRemoteDescription(new RTCSessionDescription(data.sdp))
+                  .then(async () => {
+                    for (const c of pendingIceCandidatesRef.current) {
+                      await pcRef.current?.addIceCandidate(new RTCIceCandidate(c));
+                    }
+                    pendingIceCandidatesRef.current = [];
+                    setCallState("connected");
+                  })
+                  .catch(() => {});
+              }
+            } else if (data.type === "call_ice_candidate") {
+              if (data.candidate) {
+                if (pcRef.current && pcRef.current.remoteDescription) {
+                  pcRef.current.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
+                } else {
+                  pendingIceCandidatesRef.current.push(data.candidate);
+                }
+              }
+            } else if (data.type === "call_reject" || data.type === "call_end") {
+              toast.info(data.type === "call_reject" ? "Call declined." : "Call ended.");
+              cleanupCall();
             } else if (data.type === "error") {
               toast.error(data.message || "Unable to send message. Please log in again.");
             }
@@ -372,6 +496,118 @@ export function useMessageTeam() {
     [members]
   );
 
+  const startCall = useCallback(async () => {
+    const targetUserId = (activeMember as any)?.userId;
+    if (!targetUserId) {
+      toast.error("Cannot place call: attendee user ID not found.");
+      return;
+    }
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      toast.error("WebSocket is disconnected. Please wait a moment and try again.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      localStreamRef.current = stream;
+      callTargetUserIdRef.current = targetUserId;
+      setCallPeerName(activeMember?.displayName || "Attendee");
+      setCallState("calling");
+
+      const pc = createPeerConnection(targetUserId);
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      wsRef.current.send(
+        JSON.stringify({
+          type: "call_offer",
+          target_user_id: targetUserId,
+          call_type: "audio",
+          sdp: { type: offer.type, sdp: offer.sdp },
+          conversation_id: (activeMember as any)?.conversationId,
+        })
+      );
+    } catch (err: any) {
+      toast.error(err?.message || "Microphone access is required for calling.");
+      cleanupCall();
+    }
+  }, [activeMember, cleanupCall, createPeerConnection]);
+
+  const answerCall = useCallback(async () => {
+    if (!incomingCall) return;
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      toast.error("WebSocket disconnected.");
+      cleanupCall();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      localStreamRef.current = stream;
+      callTargetUserIdRef.current = incomingCall.fromUserId;
+
+      const pc = createPeerConnection(incomingCall.fromUserId);
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+      await pc.setRemoteDescription(new RTCSessionDescription(incomingCall.sdp));
+      for (const c of pendingIceCandidatesRef.current) {
+        await pc.addIceCandidate(new RTCIceCandidate(c));
+      }
+      pendingIceCandidatesRef.current = [];
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      wsRef.current.send(
+        JSON.stringify({
+          type: "call_answer",
+          target_user_id: incomingCall.fromUserId,
+          sdp: { type: answer.type, sdp: answer.sdp },
+          conversation_id: incomingCall.conversationId,
+        })
+      );
+      setIncomingCall(null);
+      setCallState("connected");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to answer call.");
+      cleanupCall();
+    }
+  }, [incomingCall, cleanupCall, createPeerConnection]);
+
+  const rejectCall = useCallback(() => {
+    if (incomingCall && wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: "call_reject",
+          target_user_id: incomingCall.fromUserId,
+          conversation_id: incomingCall.conversationId,
+        })
+      );
+    }
+    cleanupCall();
+  }, [incomingCall, cleanupCall]);
+
+  const endCall = useCallback(() => {
+    if (callTargetUserIdRef.current && wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: "call_end",
+          target_user_id: callTargetUserIdRef.current,
+        })
+      );
+    }
+    cleanupCall();
+  }, [cleanupCall]);
+
+  const toggleMute = useCallback(() => {
+    if (!localStreamRef.current) return;
+    const nextMuted = !isMuted;
+    localStreamRef.current.getAudioTracks().forEach((t) => {
+      t.enabled = !nextMuted;
+    });
+    setIsMuted(nextMuted);
+  }, [isMuted]);
+
   return {
     members: filteredMembers,
     activeMember,
@@ -390,5 +626,16 @@ export function useMessageTeam() {
     handleDeleteMessage,
     isLoading,
     isWsConnected,
+    callState,
+    incomingCall,
+    callPeerName,
+    callDurationSec,
+    isMuted,
+    remoteAudioRef,
+    startCall,
+    answerCall,
+    rejectCall,
+    endCall,
+    toggleMute,
   };
 }

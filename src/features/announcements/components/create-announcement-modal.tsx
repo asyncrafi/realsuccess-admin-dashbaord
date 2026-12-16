@@ -49,9 +49,6 @@ export function CreateAnnouncementModal() {
             name: ev.name,
           }));
           setEventsList(mapped);
-          if (mapped.length > 0) {
-            setSelectedEventId((prev) => prev || mapped[0].id);
-          }
         }
       })
       .catch(() => {});
@@ -146,14 +143,13 @@ export function CreateAnnouncementModal() {
             <SelectDropdown
               value={selectedEventId}
               onChange={(val) => setSelectedEventId(val)}
-              options={
-                eventsList.length > 0
-                  ? eventsList.map((ev) => ({
-                      label: ev.name,
-                      value: ev.id,
-                    }))
-                  : [{ label: "Loading events...", value: "" }]
-              }
+              options={[
+                { label: "All Events (Broadcast to All)", value: "" },
+                ...eventsList.map((ev) => ({
+                  label: ev.name,
+                  value: ev.id,
+                })),
+              ]}
             />
           </div>
 
