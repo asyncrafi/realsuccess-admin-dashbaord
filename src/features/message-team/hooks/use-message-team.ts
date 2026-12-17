@@ -20,6 +20,27 @@ export interface IncomingCallInfo {
   conversationId?: string;
 }
 
+function playNotificationChime(isCall = false) {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(isCall ? 880 : 660, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isCall ? 0.45 : 0.2));
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + (isCall ? 0.45 : 0.2));
+  } catch {
+    // Ignore autoplay restrictions
+  }
+}
+
 export function useMessageTeam() {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [activeMemberId, setActiveMemberId] = useState<string>("");
@@ -263,11 +284,15 @@ export function useMessageTeam() {
           try {
             const data = JSON.parse(event.data);
             if (data.type === "new_message") {
+              if (!data.message?.isSender) {
+                playNotificationChime(false);
+              }
               handleIncomingWsMessage(data);
             } else if (data.type === "message_deleted") {
               handleIncomingWsDeleted(data);
             } else if (data.type === "call_offer") {
               if (data.sdp && data.from_user_id) {
+                playNotificationChime(true);
                 setIncomingCall({
                   fromUserId: data.from_user_id,
                   fromName: data.from_name || "Attendee",
