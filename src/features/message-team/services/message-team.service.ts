@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api-client";
-import { ChatMessage, TeamMember } from "../types/message-team.types";
+import { ChatMessage, TeamMember, CallLogEntry } from "../types/message-team.types";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://api.ourrealsuccess.com/api").replace(/\/+$/, "");
 
@@ -91,6 +91,23 @@ export const messageTeamService = {
     } catch (error) {
       console.error("Failed to delete message via API:", error);
       return false;
+    }
+  },
+
+  /**
+   * Fetch 1-on-1 call history (optionally scoped to a conversation)
+   */
+  async getCallHistory(conversationId?: string): Promise<CallLogEntry[]> {
+    try {
+      const qs = conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : "";
+      const res: any = await apiClient(`/chat/call-history/${qs}`);
+      if (res && Array.isArray(res.data)) {
+        return res.data;
+      }
+      return Array.isArray(res) ? res : [];
+    } catch (error) {
+      console.error("Failed to load call history:", error);
+      return [];
     }
   },
 

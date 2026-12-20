@@ -16,10 +16,17 @@ import {
   PanelLeftOpen,
   Phone,
   PhoneOff,
+  PhoneIncoming,
+  PhoneOutgoing,
+  PhoneMissed,
+  Video,
+  History,
   Mic,
   MicOff,
 } from "lucide-react";
 import { useMessageTeam } from "../hooks/use-message-team";
+import { messageTeamService } from "../services/message-team.service";
+import { CallLogEntry } from "../types/message-team.types";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +83,26 @@ export function MessageTeamChat() {
   const datePickerRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const chatMessagesEndRef = useRef<HTMLDivElement>(null);
+
+  const [chatTab, setChatTab] = useState<"messages" | "calls">("messages");
+  const [callHistory, setCallHistory] = useState<CallLogEntry[]>([]);
+  const [isLoadingCalls, setIsLoadingCalls] = useState(false);
+
+  useEffect(() => {
+    if (chatTab !== "calls" || !activeMember?.id) return;
+    let cancelled = false;
+    const cleanConvId = activeMember.id.replace(/^conv-/, "");
+    setIsLoadingCalls(true);
+    messageTeamService.getCallHistory(cleanConvId).then((logs) => {
+      if (!cancelled) {
+        setCallHistory(logs);
+        setIsLoadingCalls(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [chatTab, activeMember?.id, callState]);
 
   // Auto-scroll chat container to bottom when opening chat or receiving new messages
   useEffect(() => {
@@ -377,8 +404,36 @@ export function MessageTeamChat() {
                   </div>
                 </div>
 
-                {/* 1-on-1 P2P Audio Call Action */}
+                {/* 1-on-1 P2P Audio Call Action & Messages/Calls Tab */}
                 <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center rounded-full bg-gray-100 p-0.5 border border-gray-200">
+                    <button
+                      type="button"
+                      onClick={() => setChatTab("messages")}
+                      className={cn(
+                        "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+                        chatTab === "messages"
+                          ? "bg-white text-gray-900 shadow-2xs"
+                          : "text-gray-500 hover:text-gray-800"
+                      )}
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Messages</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChatTab("calls")}
+                      className={cn(
+                        "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+                        chatTab === "calls"
+                          ? "bg-white text-gray-900 shadow-2xs"
+                          : "text-gray-500 hover:text-gray-800"
+                      )}
+                    >
+                      <History className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Call History</span>
+                    </button>
+                  </div>
                   {callState === "idle" ? (
                     <button
                       type="button"
@@ -465,6 +520,102 @@ export function MessageTeamChat() {
                 </div>
               )}
 
+              {/* Chat Messages OR Call History Area */}
+              {chatTab === "calls" ? (
+                <div className="flex-1 overflow-y-auto py-4 max-h-[520px] px-2">
+                  {isLoadingCalls ? (
+                    <div className="h-full flex items-center justify-center py-12 text-gray-400 text-xs gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Loading call history...</span>
+                    </div>
+                  ) : callHistory.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center py-12 text-center space-y-2 text-gray-400">
+                      <Phone className="h-8 w-8 opacity-40" />
+                      <p className="text-sm font-semibold text-gray-600">No calls yet</p>
+                      <p className="text-xs text-gray-400">
+                        Audio and video calls with {activeMember.displayName} will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {callHistory.map((log) => {
+                        const isMissedOrDeclined = log.status === "missed" || log.status === "declined";
+                        const IconComp = isMissedOrDeclined
+                          ? PhoneMissed
+                          : log.direction === "outgoing"
+                          ? PhoneOutgoing
+                          : PhoneIncoming;
+                        const formattedDate = log.started_at
+                          ? new Date(log.started_at).toLocaleString([], {
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "";
+                        return (
+                          <div
+                            key={log.id}
+                            className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-gray-100 bg-gray-50/70 hover:bg-gray-50 transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={cn(
+                                  "h-10 w-10 rounded-full flex items-center justify-center flex-shrink-0",
+                                  isMissedOrDeclined
+                                    ? "bg-red-50 text-red-600"
+                                    : log.direction === "outgoing"
+                                    ? "bg-blue-50 text-blue-600"
+                                    : "bg-green-50 text-green-600"
+                                )}
+                              >
+                                <IconComp className="h-4 w-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-semibold text-gray-900">
+                                    {log.direction === "outgoing" ? "Outgoing" : "Incoming"}{" "}
+                                    {log.call_type === "video" ? "Video Call" : "Audio Call"}
+                                  </span>
+                                  {log.call_type === "video" && (
+                                    <Video className="h-3.5 w-3.5 text-gray-400" />
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-gray-500">
+                                  <span
+                                    className={cn(
+                                      "font-medium",
+                                      isMissedOrDeclined ? "text-red-600" : "text-gray-600"
+                                    )}
+                                  >
+                                    {log.duration_display}
+                                  </span>
+                                  <span>•</span>
+                                  <span>{formattedDate}</span>
+                                </div>
+                              </div>
+                            </div>
+                            {callState === "idle" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChatTab("messages");
+                                  startCall();
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 text-xs font-semibold cursor-pointer flex-shrink-0"
+                              >
+                                <Phone className="h-3.5 w-3.5" />
+                                <span>Call</span>
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
               {/* Chat Messages Stream Area */}
               <div
                 ref={chatContainerRef}
@@ -638,6 +789,8 @@ export function MessageTeamChat() {
                   <SendHorizontal className="h-5 w-5" />
                 </button>
               </div>
+              </>
+              )}
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8 space-y-3">

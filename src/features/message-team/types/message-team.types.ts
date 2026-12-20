@@ -25,3 +25,21 @@ export interface TeamMember {
   unreadCount?: number;
   messages: ChatMessage[];
 }
+
+export interface CallLogEntry {
+  id: string;
+  conversation_id: string | null;
+  call_type: "audio" | "video";
+  status: "ringing" | "answered" | "missed" | "declined" | "ended";
+  initiated_by_staff: boolean;
+  direction: "incoming" | "outgoing";
+  peer_user_id: number | null;
+  peer_name: string;
+  peer_email: string;
+  peer_avatar: string;
+  duration_seconds: number;
+  duration_display: string;
+  started_at: string | null;
+  answered_at: string | null;
+  ended_at: string | null;
+}
