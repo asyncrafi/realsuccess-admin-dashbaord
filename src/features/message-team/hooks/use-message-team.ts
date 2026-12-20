@@ -90,10 +90,15 @@ export function useMessageTeam() {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeMemberIdRef = useRef<string>("");
+  const callStateRef = useRef<CallState>("idle");
 
   useEffect(() => {
     activeMemberIdRef.current = activeMemberId;
   }, [activeMemberId]);
+
+  useEffect(() => {
+    callStateRef.current = callState;
+  }, [callState]);
 
   useEffect(() => {
     if (callState !== "ringing" && callState !== "calling") return;
@@ -324,6 +329,20 @@ export function useMessageTeam() {
               handleIncomingWsDeleted(data);
             } else if (data.type === "call_offer") {
               if (data.sdp && data.from_user_id) {
+                if (callStateRef.current !== "idle") {
+                  if (wsRef.current?.readyState === WebSocket.OPEN) {
+                    wsRef.current.send(
+                      JSON.stringify({
+                        type: "call_reject",
+                        target_user_id: data.from_user_id,
+                        conversation_id: data.conversation_id,
+                        reason: "busy",
+                      })
+                    );
+                  }
+                  toast.info(`Missed call from ${data.from_name || "Attendee"} (Line busy)`);
+                  return;
+                }
                 playNotificationChime(true);
                 setIncomingCall({
                   fromUserId: data.from_user_id,
@@ -357,7 +376,19 @@ export function useMessageTeam() {
                 }
               }
             } else if (data.type === "call_reject" || data.type === "call_end") {
-              toast.info(data.type === "call_reject" ? "Call declined." : "Call ended.");
+              const fromId = String(data.from_user_id || "");
+              const activePeerId = String(callTargetUserIdRef.current || "");
+              const ringingPeerId = String(incomingCall?.fromUserId || "");
+              if (activePeerId && fromId && fromId !== activePeerId && fromId !== ringingPeerId) {
+                return;
+              }
+              toast.info(
+                data.type === "call_reject"
+                  ? data.reason === "busy"
+                    ? "Line is busy."
+                    : "Call declined."
+                  : "Call ended."
+              );
               cleanupCall();
             } else if (data.type === "error") {
               toast.error(data.message || "Unable to send message. Please log in again.");
