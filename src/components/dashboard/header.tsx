@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Menu } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { GlobalChatNotifier } from "./global-chat-notifier";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -87,6 +88,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       {/* Right User Controls */}
       <div className="flex items-center gap-3 flex-shrink-0">
+        <GlobalChatNotifier />
         <div className="flex items-center gap-3">
           <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full overflow-hidden border border-gray-200 shadow-xs bg-gray-100">
             {/* eslint-disable-next-line @next/next/no-img-element */}
