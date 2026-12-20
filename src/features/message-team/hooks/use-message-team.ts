@@ -26,16 +26,39 @@ function playNotificationChime(isCall = false) {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(isCall ? 880 : 660, ctx.currentTime);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isCall ? 0.45 : 0.2));
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + (isCall ? 0.45 : 0.2));
+    if (!isCall) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+      return;
+    }
+
+    // Classic dual-burst phone ringtone pulse (lasts ~1.2s, repeated by ringtone interval)
+    const bursts = [
+      { start: 0.0, dur: 0.42 },
+      { start: 0.55, dur: 0.42 },
+    ];
+    for (const b of bursts) {
+      for (const freq of [440, 480]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + b.start);
+        gain.gain.setValueAtTime(0.07, ctx.currentTime + b.start);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + b.start + b.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + b.start);
+        osc.stop(ctx.currentTime + b.start + b.dur);
+      }
+    }
   } catch {
     // Ignore autoplay restrictions
   }
@@ -71,6 +94,15 @@ export function useMessageTeam() {
   useEffect(() => {
     activeMemberIdRef.current = activeMemberId;
   }, [activeMemberId]);
+
+  useEffect(() => {
+    if (callState !== "ringing" && callState !== "calling") return;
+    playNotificationChime(true);
+    const ringInterval = setInterval(() => {
+      playNotificationChime(true);
+    }, 2200);
+    return () => clearInterval(ringInterval);
+  }, [callState]);
 
   useEffect(() => {
     if (callState !== "connected") {
