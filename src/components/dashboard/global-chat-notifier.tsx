@@ -235,6 +235,11 @@ export function GlobalChatNotifier() {
   };
 
   const handleAnswerCall = () => {
+    try {
+      sessionStorage.setItem("rs_auto_answer_call", "1");
+    } catch {
+      // Ignore storage errors
+    }
     setIncomingCall(null);
     setUnreadBadge(0);
     router.push("/message-team");

@@ -662,6 +662,21 @@ export function useMessageTeam() {
     }
   }, [incomingCall, cleanupCall, createPeerConnection]);
 
+  // If the admin already clicked "Answer" on the global incoming call popup
+  // from another dashboard page, connect immediately without asking twice.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (callState !== "ringing" || !incomingCall) return;
+    try {
+      if (sessionStorage.getItem("rs_auto_answer_call") === "1") {
+        sessionStorage.removeItem("rs_auto_answer_call");
+        answerCall();
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [callState, incomingCall, answerCall]);
+
   const rejectCall = useCallback(() => {
     if (incomingCall && wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(
