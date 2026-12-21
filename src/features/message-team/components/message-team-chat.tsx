@@ -461,10 +461,34 @@ export function MessageTeamChat() {
               <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
 
               {/* Incoming / Active P2P Call Bar */}
-              {callState !== "idle" && (
+              {callState !== "idle" && (() => {
+                const callPeerMember = incomingCall
+                  ? members.find(
+                      (m) =>
+                        String((m as any).userId || "") === String(incomingCall.fromUserId) ||
+                        String(m.id).replace(/^conv-/, "") === String(incomingCall.conversationId || "")
+                    ) || activeMember
+                  : activeMember;
+                const callAvatar = normalizeChatAvatar(callPeerMember?.avatar);
+                const callDisplayName = callPeerName || callPeerMember?.displayName || "Attendee";
+                return (
                 <div className="mt-3 px-4 py-3 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+                  <div className="flex items-center gap-3">
+                    <div className="relative h-10 w-10 rounded-full overflow-hidden border border-blue-200 bg-white flex items-center justify-center flex-shrink-0">
+                      {callAvatar ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={callAvatar}
+                          alt={callDisplayName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs font-bold text-[oklch(0.48_0.1394_252.75)]">
+                          {callDisplayName.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-blue-50 animate-pulse" />
+                    </div>
                     <div className="text-left">
                       <p className="text-xs font-bold text-gray-900">
                         {callState === "ringing"
@@ -518,7 +542,8 @@ export function MessageTeamChat() {
                     )}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* Chat Messages OR Call History Area */}
               {chatTab === "calls" ? (
