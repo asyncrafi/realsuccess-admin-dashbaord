@@ -40,7 +40,7 @@ export function FaqTab() {
   const fetchFaqs = async () => {
     setLoading(true);
     try {
-      const res: any = await apiClient("/content-settings/faq/");
+      const res: any = await apiClient("/content/faq/");
       const items = res?.data || (Array.isArray(res) ? res : []);
       setFaqs(Array.isArray(items) ? items : []);
     } catch {
@@ -97,13 +97,13 @@ export function FaqTab() {
         is_active: true,
       };
       if (editingId !== null) {
-        await apiClient(`/content-settings/faq/${editingId}/`, {
+        await apiClient(`/content/faq/${editingId}/`, {
           method: "PUT",
           data: payload,
         });
         toast.success("FAQ updated successfully");
       } else {
-        await apiClient("/content-settings/faq/", {
+        await apiClient("/content/faq/", {
           method: "POST",
           data: payload,
         });
@@ -121,7 +121,7 @@ export function FaqTab() {
   const handleDelete = async (id: number) => {
     if (!confirm("Are you sure you want to delete this FAQ?")) return;
     try {
-      await apiClient(`/content-settings/faq/${id}/`, { method: "DELETE" });
+      await apiClient(`/content/faq/${id}/`, { method: "DELETE" });
       toast.success("FAQ deleted");
       setFaqs((prev) => prev.filter((item) => item.id !== id));
     } catch (err: any) {

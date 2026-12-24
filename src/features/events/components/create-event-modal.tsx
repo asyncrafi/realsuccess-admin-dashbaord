@@ -71,7 +71,7 @@ export function CreateEventModal() {
   const [city, setCity] = useState("");
 
   // Access Code State
-  const [accessCode, setAccessCode] = useState("RS-AUG-2026-001");
+  const [accessCode, setAccessCode] = useState("");
   const [autoActivate, setAutoActivate] = useState(true);
 
   // Event Settings States
@@ -110,8 +110,8 @@ export function CreateEventModal() {
     setUnlimitedAttendees(false);
     setPrice("0");
     setIsFree(true);
-    const random = Math.floor(100 + Math.random() * 900);
-    setAccessCode(`RS-AUG-2026-${random}`);
+    const random = Math.floor(100000 + Math.random() * 900000);
+    setAccessCode(String(random));
   };
 
   // Load real event data when editing, or reset cleanly when creating/closing
@@ -189,10 +189,10 @@ export function CreateEventModal() {
 
   // Regenerate Access Code
   const handleRegenerateCode = () => {
-    const random = Math.floor(100 + Math.random() * 900);
-    const newCode = `RS-AUG-2026-${random}`;
+    const random = Math.floor(100000 + Math.random() * 900000);
+    const newCode = String(random);
     setAccessCode(newCode);
-    toast.success("New event access code generated!");
+    toast.success("New 6-digit event code generated!");
   };
 
   // Copy Access Code
@@ -223,7 +223,9 @@ export function CreateEventModal() {
       const daysDuration = Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
 
       const finalAccessCode =
-        accessCode.trim() || `RS-AUG-2026-${Math.floor(100 + Math.random() * 900)}`;
+        /^\d{5,6}$/.test(accessCode.trim())
+          ? accessCode.trim()
+          : String(Math.floor(100000 + Math.random() * 900000));
 
       let bodyData: FormData | Record<string, any>;
       if (coverImageFile) {
