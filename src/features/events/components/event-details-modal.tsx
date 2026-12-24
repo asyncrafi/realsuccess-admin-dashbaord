@@ -130,8 +130,16 @@ export function EventDetailsModal({ event, onClose }: EventDetailsModalProps) {
               <h4 className="text-sm font-bold text-gray-900">
                 Event Registration QR Code
               </h4>
+              {(event.accessCode || (event as any).access_code) && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-blue-200 shadow-2xs">
+                  <span className="text-[11px] font-semibold text-gray-500">Event Code:</span>
+                  <span className="text-sm font-extrabold tracking-widest text-[oklch(0.48_0.1394_252.75)]">
+                    {event.accessCode || (event as any).access_code}
+                  </span>
+                </div>
+              )}
               <p className="text-xs text-gray-600">
-                Attendees scan this QR code using the mobile app to join this event.
+                Attendees scan this QR code or enter the 6-digit event code in the mobile app to join.
               </p>
               <button
                 type="button"

@@ -31,6 +31,7 @@ export function CreateAnnouncementModal() {
   // Form States
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -56,6 +57,7 @@ export function CreateAnnouncementModal() {
     if (!isEdit) {
       setTitle("");
       setContent("");
+      setVideoUrl("");
       setSelectedFile(null);
       setFileName(null);
     }
@@ -73,10 +75,14 @@ export function CreateAnnouncementModal() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setFileName(file.name);
+    if (!file) return;
+    if (file.type.startsWith("video/") || /\.(mp4|mov|avi|mkv|webm|m4v|3gp)$/i.test(file.name)) {
+      toast.error("Direct video uploads are disabled. Please paste a YouTube or Vimeo link below.");
+      e.target.value = "";
+      return;
     }
+    setSelectedFile(file);
+    setFileName(file.name);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -93,6 +99,7 @@ export function CreateAnnouncementModal() {
         status: "Published",
         category: "General Announcement",
         content,
+        videoUrl: videoUrl.trim() || undefined,
         file: selectedFile,
       });
 
@@ -184,9 +191,25 @@ export function CreateAnnouncementModal() {
             />
           </div>
 
-          {/* Attachments Dropzone (Text / Image / PDF / Video) */}
+          {/* Video Link (YouTube / Vimeo — no direct video upload) */}
           <div className="space-y-2">
-            <Label>Attachment (Image / PDF / Video)</Label>
+            <Label htmlFor="videoUrl">Video Link (YouTube / Vimeo — optional)</Label>
+            <Input
+              id="videoUrl"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              className="bg-white border-gray-200"
+            />
+            <p className="text-[11px] text-gray-400">
+              Paste a YouTube, Vimeo, or external video link — direct video file uploads are disabled.
+            </p>
+          </div>
+
+          {/* Attachments Dropzone (Image / PDF only) */}
+          <div className="space-y-2">
+            <Label>Attachment (Image / PDF)</Label>
             <div
               onClick={() => fileInputRef.current?.click()}
               className="w-full py-6 rounded-2xl border-2 border-dashed border-gray-300 bg-[#F6F7F9] hover:bg-gray-100/80 transition-colors flex flex-col items-center justify-center cursor-pointer px-4 text-center"
@@ -194,17 +217,17 @@ export function CreateAnnouncementModal() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*,.pdf,.mp4,.mov,.webm"
+                accept="image/*,.pdf,application/pdf"
                 onChange={handleFileChange}
                 className="hidden"
               />
               <div className="flex flex-col items-center gap-1 text-gray-500">
                 <Upload className="h-6 w-6 stroke-[1.5]" />
                 <span className="text-xs font-semibold text-gray-700 break-all">
-                  {fileName ? fileName : "Upload Image, PDF, or Video"}
+                  {fileName ? fileName : "Upload Image or PDF"}
                 </span>
                 <span className="text-[10px] text-gray-400">
-                  PNG, JPG, PDF, MP4 supported
+                  PNG, JPG, PDF supported (use Video Link field above for videos)
                 </span>
               </div>
             </div>

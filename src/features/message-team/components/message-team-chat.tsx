@@ -69,6 +69,7 @@ export function MessageTeamChat() {
     rejectCall,
     endCall,
     toggleMute,
+    liveTypingDrafts,
   } = useMessageTeam();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -738,6 +739,32 @@ export function MessageTeamChat() {
                   <div ref={chatMessagesEndRef} />
                 </div>
               </div>
+
+              {/* Live Typing Draft Visibility (shows attendee's real-time un-sent text) */}
+              {(() => {
+                const cleanConvId = String(activeMember.id || "").replace(/^conv-/, "");
+                const memberUserId = (activeMember as any)?.userId ? Number((activeMember as any).userId) : undefined;
+                const draft =
+                  liveTypingDrafts?.[cleanConvId] ||
+                  (memberUserId ? liveTypingDrafts?.[`user-${memberUserId}`] : undefined) ||
+                  (memberUserId
+                    ? Object.values(liveTypingDrafts || {}).find((d) => d.userId === memberUserId)
+                    : undefined);
+                if (!draft || !draft.text) return null;
+                return (
+                  <div className="mb-2 px-3.5 py-2.5 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/70 flex items-start gap-2.5 animate-in fade-in duration-150">
+                    <span className="mt-1.5 h-2 w-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                    <div className="min-w-0 flex-1 text-left">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                        Live typing — {draft.name || activeMember.displayName} (not sent yet)
+                      </p>
+                      <p className="text-xs md:text-sm text-emerald-950 break-words whitespace-pre-wrap">
+                        {draft.text}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Pending Attachment Preview */}
               {(pendingAttachment || isUploadingAttachment) && (

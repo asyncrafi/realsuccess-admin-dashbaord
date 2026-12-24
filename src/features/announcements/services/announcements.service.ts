@@ -63,7 +63,7 @@ export const announcementsService = {
    * Create a new announcement (supports multipart FormData for Image/PDF/Video attachment)
    */
   async createAnnouncement(
-    data: Partial<AnnouncementItem> & { eventId?: string; file?: File | null }
+    data: Partial<AnnouncementItem> & { eventId?: string; file?: File | null; videoUrl?: string }
   ): Promise<AnnouncementItem> {
     const newAnnouncement: AnnouncementItem = {
       id: `anc-${Date.now()}`,
@@ -88,6 +88,9 @@ export const announcementsService = {
       formData.append("priority", data.priority || "Normal");
       formData.append("status", data.status || "Published");
       formData.append("published_by", data.publishedBy || "Admin");
+      if (data.videoUrl && data.videoUrl.trim()) {
+        formData.append("video_url", data.videoUrl.trim());
+      }
       if (data.file) {
         formData.append("file", data.file);
       }

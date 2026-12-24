@@ -73,6 +73,9 @@ export function useMessageTeam() {
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isWsConnected, setIsWsConnected] = useState(false);
+  const [liveTypingDrafts, setLiveTypingDrafts] = useState<
+    Record<string, { text: string; userId?: number; name?: string }>
+  >({});
 
   // WebRTC P2P Call States
   const [callState, setCallState] = useState<CallState>("idle");
@@ -323,8 +326,40 @@ export function useMessageTeam() {
             if (data.type === "new_message") {
               if (!data.message?.isSender) {
                 playNotificationChime(false);
+                // Clear live typing draft once the message is actually sent
+                const convKey = String(data.conversation_id || "").replace(/^conv-/, "");
+                if (convKey) {
+                  setLiveTypingDrafts((prev) => {
+                    if (!prev[convKey]) return prev;
+                    const next = { ...prev };
+                    delete next[convKey];
+                    return next;
+                  });
+                }
               }
               handleIncomingWsMessage(data);
+            } else if (data.type === "live_typing") {
+              const convKey = String(data.conversation_id || "").replace(/^conv-/, "");
+              const draftText = String(data.text || "");
+              const userId = data.user_id ? Number(data.user_id) : undefined;
+              setLiveTypingDrafts((prev) => {
+                const key = convKey || (userId ? `user-${userId}` : "");
+                if (!key) return prev;
+                if (!draftText.trim()) {
+                  if (!prev[key]) return prev;
+                  const next = { ...prev };
+                  delete next[key];
+                  return next;
+                }
+                return {
+                  ...prev,
+                  [key]: {
+                    text: draftText,
+                    userId,
+                    name: data.attendee_display_name || "Attendee",
+                  },
+                };
+              });
             } else if (data.type === "message_deleted") {
               handleIncomingWsDeleted(data);
             } else if (data.type === "call_offer") {
@@ -740,5 +775,6 @@ export function useMessageTeam() {
     rejectCall,
     endCall,
     toggleMute,
+    liveTypingDrafts,
   };
 }
